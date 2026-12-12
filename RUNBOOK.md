@@ -59,6 +59,7 @@ runs at about 1 GHz and every timing, including the latency reported in the pape
 | 10 Full run | `python -m eval.run --phase system`, then `python -m eval.run --phase judge` | 5 files in `results/runs/`, each with one line per question. Re-run the same command to retry failures |
 | 11 **HUMAN** E5 | `python -m eval.label_support --n 70` | `results/human_labels.jsonl` |
 | 12 Metrics | `python -m eval.metrics` | `results/metrics/*.json`; check `judge_parse_failures` is 0 or near 0 |
+| 12b Paper tables | `python paper/make_tables.py` | `paper/generated/*.tex` and `paper/figures/*.pdf`; the paper reads numbers only from these |
 | 13 Hand back | see below | |
 
 ## What to send back for the analysis and the paper

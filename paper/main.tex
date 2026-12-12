@@ -1,0 +1,365 @@
+% Evidence-aware RAG: CSCE 5261 research article (IEEE conference format, <= 6 pages).
+% Compile: latexmk -pdf main.tex   (or upload the paper/ folder to Overleaf)
+% Every number in the results comes from paper/generated/*.tex, written by
+% paper/make_tables.py from results/metrics/*.json and results/e1_retrieval.json.
+\documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit}
+\usepackage[hidelinks]{hyperref}
+\usepackage{cite}
+
+% Results are generated; before the experiments finish, a visible marker is printed instead.
+\newcommand{\gen}[1]{\IfFileExists{generated/#1.tex}{\input{generated/#1.tex}}{\textbf{\color{red}[pending: #1]}}}
+% Narrative written from the actual results lives in sections/; same pending marker until then.
+\newcommand{\txt}[1]{\IfFileExists{sections/#1.tex}{\input{sections/#1.tex}}{\textbf{\color{red}[pending: #1]}}}
+\IfFileExists{generated/macros.tex}{\input{generated/macros.tex}}{}
+
+\begin{document}
+
+\title{Evidence-Aware Answering and Abstention for Reliable Retrieval-Augmented Generation}
+
+\author{\IEEEauthorblockN{Youssef Abdel Mottaleb}
+\IEEEauthorblockA{Department of Computer Science and Engineering\\
+The American University in Cairo, Egypt}}
+
+\maketitle
+
+\begin{abstract}
+Retrieval-augmented generation (RAG) grounds a language model in retrieved documents, yet the
+model can still state claims that the retrieved passages do not support, cite passages that do not
+contain the claim, or answer when the collection holds no answer at all. We study a post-hoc
+evidence check: a validator labels every sentence of a generated answer as supported, partially
+supported, unsupported or contradicted by the retrieved passages, and an answer policy uses the
+resulting support score to answer, keep only supported sentences, abstain, or warn about
+conflicting evidence. On a corpus of 15 research papers and a human-verified test set of
+answerable, multi-passage, unanswerable and conflicting-evidence questions, we compare five
+configurations in a controlled design that separates the effect of hybrid (BM25 + dense) retrieval
+from the effect of the check, and that includes a prompt-only abstention control. \txt{abstract_results}
+All models run locally on a laptop CPU; code, prompts, test set and logs are released.
+\end{abstract}
+
+\begin{IEEEkeywords}
+retrieval-augmented generation, hallucination, faithfulness, abstention, selective prediction, hybrid retrieval
+\end{IEEEkeywords}
+
+% ======================================================================
+\section{Introduction}
+Large language models (LLMs) produce fluent text that is not always supported by evidence, a
+failure commonly called hallucination~\cite{ji2023survey,huang2025survey}. Huang et
+al.~\cite{huang2025survey} separate \emph{factuality} errors, which contradict the world, from
+\emph{faithfulness} errors, which depart from the context the model was given. Retrieval-augmented
+generation (RAG)~\cite{lewis2020rag,gao2023ragsurvey} addresses the first by conditioning the
+model on passages retrieved from a document collection, but it does not remove the second: the
+retriever may return relevant but insufficient passages, the generator may fill gaps from its
+parametric memory, and passages may contradict each other~\cite{zhang2025mitigation,chen2024rgb}.
+Citations do not settle the matter, because a cited passage need not support the sentence that
+cites it~\cite{gao2023alce}. In settings such as clinical records~\cite{alkhalaf2024clinical}, an
+unsupported but confident answer is worse than no answer.
+
+This paper asks whether a simple, model-agnostic check of each answer against its retrieved
+evidence, combined with abstention, makes a RAG system more reliable, and at what cost. We frame
+the system as a \emph{selective} question answerer~\cite{geifman2017selective,kamath2020selective}:
+it may decline, so reliability must be judged together with coverage, never by error rate alone.
+We address four research questions:
+\begin{itemize}
+\item \textbf{RQ1} Does hybrid retrieval (BM25 + dense, reciprocal rank fusion) retrieve the gold evidence more often than dense retrieval alone?
+\item \textbf{RQ2} Do evidence checking and abstention reduce unsupported answers compared with baseline RAG \emph{and} with a prompt that simply asks the generator to abstain?
+\item \textbf{RQ3} How well does the system separate answerable questions from questions with insufficient or conflicting evidence?
+\item \textbf{RQ4} What do these mechanisms cost in correctness, coverage and latency?
+\end{itemize}
+Our contributions are: (i) an open RAG pipeline with a sentence-level post-hoc validator and a
+threshold-based answer policy; (ii) a human-verified test set over four question types with gold
+evidence passages; (iii) a controlled comparison of five configurations---a $2\times2$ design
+over retrieval (dense, hybrid) and checking (off, on), plus a prompt-only abstention
+control---with paired significance tests; and (iv) a risk--coverage analysis of the
+reliability--coverage trade-off, with the validator's and the judge's own accuracy measured
+against human labels.
+
+% ======================================================================
+\section{Related Work}
+\textbf{RAG and retrieval.} Lewis et al.~\cite{lewis2020rag} combine a dense retriever with a
+sequence-to-sequence generator; dense passage retrieval~\cite{karpukhin2020dpr} outperformed
+BM25~\cite{robertson2009bm25} by 9--19 points of top-20 accuracy on open-domain QA. Lexical and
+dense signals are complementary, and reciprocal rank fusion (RRF)~\cite{cormack2009rrf} merges
+ranked lists without score calibration. Brown et al.~\cite{brown2025slr} observe that recent
+systems largely reject a single dense retriever in favour of hybrid retrieval, combining, cascading
+or weighting lexical and dense signals, while results remain fragmented and evaluation protocols
+are still evolving.
+Long contexts are not a substitute for selection: models use evidence in the middle of the
+context poorly~\cite{liu2024lost}.
+
+\textbf{Hallucination in RAG.} Reviews of RAG hallucination~\cite{zhang2025mitigation} trace
+errors to both retrieval and generation. RGB~\cite{chen2024rgb} tests noise robustness, negative
+rejection (declining when no passage answers) and counterfactual robustness, and finds that LLMs
+often fail to reject and can be misled by false passages; we borrow its counterfactual injection
+to build conflicting-evidence questions. Self-RAG~\cite{asai2024selfrag} trains a model to emit
+reflection tokens that critique retrieval and generation, and CRAG~\cite{yan2024crag} scores
+retrieved documents and triggers corrective actions including web search. Both need fine-tuning
+or extra retrieval; our check is a post-hoc call that works with any generator.
+
+\textbf{Faithfulness evaluation.} FActScore~\cite{min2023factscore} splits text into atomic facts
+and reports the fraction supported by a knowledge source; SelfCheckGPT~\cite{manakul2023selfcheckgpt}
+detects hallucination from the inconsistency of sampled outputs, without retrieval;
+ALCE~\cite{gao2023alce} measures whether citations support the cited statements.
+RAGAS~\cite{es2024ragas} and ARES~\cite{saadfalcon2024ares} score context relevance and answer
+faithfulness, the latter with fine-tuned judges calibrated on a small human set. Malin et
+al.~\cite{malin2025faithfulness} find LLM-based evaluators to correlate best with human judgement,
+and LLM judges are now common~\cite{zheng2023judge}. These methods \emph{measure} faithfulness after
+the fact; they do not \emph{act} on it.
+
+\textbf{Abstention.} SQuAD~2.0~\cite{rajpurkar2018squad2} made unanswerable questions part of
+reading comprehension, and selective QA~\cite{kamath2020selective} and selective
+classification~\cite{geifman2017selective} formalise the trade-off between risk and coverage.
+Wen et al.~\cite{wen2025abstention} survey abstention methods, benchmarks and metrics. Joren et
+al.~\cite{joren2025sufficient} find that strong models often answer incorrectly instead of
+abstaining when the retrieved context is insufficient, and use a context-sufficiency signal to guide
+selective generation.
+Knowledge conflicts between sources are surveyed in~\cite{xu2024conflicts}.
+
+\textbf{Gap.} Prior work either changes the model (Self-RAG, CRAG), scores outputs without acting
+on the score (RAGAS, ARES, FActScore), or gates answers on whether the \emph{context} is sufficient
+(Joren et al.). We instead check the generated \emph{answer} sentence by sentence. Few studies measure, on one controlled test set, what a
+post-hoc evidence check adds \emph{beyond a prompt-only abstention instruction}, across the whole
+risk--coverage curve, and with the checker's own error rate measured. Table~\ref{tab:lit} compares
+the closest work.
+
+\begin{table*}[t]
+\centering
+\caption{Closest prior work (from the papers' own abstracts and method sections).}
+\label{tab:lit}
+\footnotesize
+\begin{tabular}{@{}p{2.3cm}p{3.6cm}p{2.6cm}p{3.9cm}p{3.6cm}@{}}
+\toprule
+Work & Method & Data & Limitation for our question & Relation to this paper \\
+\midrule
+RAG~\cite{lewis2020rag} & Dense retriever + seq2seq generator, trained end to end & Open-domain QA, MS-MARCO, Jeopardy QG, FEVER & No check of answer support; no abstention & Baseline architecture (config.~A) \\
+DPR~\cite{karpukhin2020dpr} & Dual-encoder dense retrieval & NQ, TriviaQA, WebQ, CuratedTREC, SQuAD & Retrieval only & Dense retriever family \\
+RGB~\cite{chen2024rgb} & Benchmark of noise robustness, negative rejection, integration, counterfactuals & News-based QA (EN, ZH) & Diagnoses failures, proposes no fix & Conflict questions by counterfactual injection \\
+Self-RAG~\cite{asai2024selfrag} & Trained reflection tokens critique retrieval and output & PopQA, TriviaQA, PubHealth, ARC, ASQA & Requires fine-tuning the generator & Same goal, post-hoc instead of trained \\
+CRAG~\cite{yan2024crag} & Retrieval evaluator triggers corrective actions and web search & PopQA, Biography, PubHealth, ARC & Checks documents, not answer sentences; needs web & Checks the answer, not only the retrieval \\
+SelfCheckGPT~\cite{manakul2023selfcheckgpt} & Consistency of sampled outputs & WikiBio-based annotated passages & No external evidence; many samples & Uses retrieved evidence instead \\
+FActScore~\cite{min2023factscore} & Atomic facts scored against a knowledge source & Biographies & Evaluation metric only & Sentence-level support score \\
+RAGAS~\cite{es2024ragas}, ARES~\cite{saadfalcon2024ares} & LLM-judged context relevance and faithfulness & WikiEval; KILT, SuperGLUE, AIS & Score the system, do not act on the score & Judge-based evaluation; ARES-style human calibration (E5) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+% ======================================================================
+\section{Method}
+\subsection{Problem formulation}
+Given a collection $\mathcal{D}$ split into passages and a question $q$, the system returns either
+an answer $a$, a set of sentences $a=(s_1,\dots,s_m)$ each citing retrieved passages, or an
+abstention $\bot$. Following selective prediction~\cite{geifman2017selective}, a system is a pair
+$(f,g)$ of an answerer $f$ and a selection function $g(q)\in\{0,1\}$ that decides whether to show
+$f(q)$. Reliability is the \emph{risk} on the shown answers; usefulness is the \emph{coverage}
+$\Pr[g(q)=1]$. A reliable system lowers risk at a small cost in coverage.
+
+\subsection{Pipeline}
+Fig.~\ref{fig:arch} shows the pipeline. PDFs are parsed with PyMuPDF page by page; text blocks are
+read column by column (sorting lines by height alone interleaves the two columns of a paper),
+repeated headers and footers, table-like blocks and everything from the reference list onwards are
+removed, and the text is packed into chunks of about 220 words with a 40-word overlap at sentence
+boundaries, keeping page numbers.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=3mm and 3.5mm, font=\scriptsize,
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=6.5mm, inner sep=2pt},
+  hl/.style={box, fill=blue!10, draw=blue!60, thick},
+  arr/.style={-{Latex[length=1.6mm]}}]
+\node[box] (q) {Question};
+\node[box, right=of q] (ret) {Retrieve top-$k$\\dense / hybrid};
+\node[box, right=of ret] (gen) {Generate\\cited answer};
+\node[hl, below=of gen] (val) {Validate\\labels, $s$};
+\node[box, left=of val] (pol) {Policy\\$\tau,\tau_{\mathrm{high}}$};
+\node[box, left=of pol, align=left] (out) {answer / qualify /\\abstain / warn};
+\draw[arr] (q) -- (ret); \draw[arr] (ret) -- (gen); \draw[arr] (gen) -- (val);
+\draw[arr] (val) -- (pol); \draw[arr] (pol) -- (out);
+\end{tikzpicture}
+\caption{Answering path. The shaded validator and the policy are active in configurations B and C
+only; A, A$'$ and D show the generated answer directly.}
+\label{fig:arch}
+\end{figure}
+
+\textbf{Retrieval.} The dense retriever is a bi-encoder~\cite{reimers2019sbert}: it encodes passages and queries with
+\texttt{bge-small-en-v1.5}~\cite{xiao2024cpack} and ranks by cosine similarity with an exact
+FAISS~\cite{douze2024faiss} inner-product index over normalised vectors:
+\begin{equation}
+\mathrm{sim}(q,d)=\frac{E(q)^{\top}E(d)}{\lVert E(q)\rVert\,\lVert E(d)\rVert}.
+\end{equation}
+The lexical retriever is BM25~\cite{robertson2009bm25} with $k_1{=}1.5$ and $b{=}0.75$:
+\begin{equation}
+\mathrm{BM25}(q,d)=\sum_{t\in q}\mathrm{IDF}(t)\,\frac{f(t,d)\,(k_1+1)}{f(t,d)+k_1\bigl(1-b+b\,\frac{|d|}{\mathrm{avgdl}}\bigr)}.
+\end{equation}
+Hybrid retrieval fuses the top 50 of both lists with RRF~\cite{cormack2009rrf}:
+\begin{equation}
+\mathrm{RRF}(d)=\sum_{r\in\{\mathrm{dense},\mathrm{BM25}\}}\frac{1}{k+\mathrm{rank}_r(d)},\qquad k=60.
+\end{equation}
+The top $k{=}3$ passages are numbered P1--P3 and given to the generator.
+
+\textbf{Generation.} The generator must use only the passages, write at most four sentences, and
+end every sentence with the identifiers of its supporting passages. In the prompt-only control A$'$
+it is additionally told to reply \texttt{INSUFFICIENT\_EVIDENCE} when the passages do not answer
+the question and to prefix \texttt{CONFLICTING\_EVIDENCE} when they disagree.
+
+\textbf{Evidence validation.} The answer is split deterministically into sentences
+$s_1,\dots,s_m$. A separate call to the validator receives the question, the passages and the
+numbered sentences, and returns a label $\ell_i\in\{$supported, partially supported, unsupported,
+contradicted$\}$ per sentence and a flag stating whether the passages contradict each other on the
+point asked. The support score is the fraction of fully supported sentences:
+\begin{equation}
+s=\frac{1}{m}\sum_{i=1}^{m}\mathbb{1}[\ell_i=\text{supported}].
+\end{equation}
+
+\textbf{Answer policy.} With thresholds $\tau\le\tau_{\mathrm{high}}$, the policy is
+\begin{equation}
+\pi(q)=\begin{cases}
+\text{warn} & \text{passages conflict},\\
+\text{answer} & s\ge\tau_{\mathrm{high}},\\
+\text{qualify (supported sentences only)} & \tau\le s<\tau_{\mathrm{high}},\\
+\text{abstain} & s<\tau.
+\end{cases}
+\end{equation}
+We use $\tau{=}0.5$ and $\tau_{\mathrm{high}}{=}1$, fixed before the experiments, and sweep $\tau$
+in the risk--coverage analysis. If the validator output cannot be parsed after one retry, the
+answer is shown unchanged (fail-open), so validator failures cannot inflate abstention.
+
+% ======================================================================
+\section{Experimental Setup}
+\textbf{Corpus.} Fifteen open-access papers on RAG, retrieval and hallucination (14 from arXiv, one
+CC-BY journal article), each identifier checked against its title before download; \gen{corpus_stats}
+
+\textbf{Test set.} Candidate questions were drafted by an LLM from sampled passages and then
+accepted, edited or rejected one by one by the author, who saw the evidence passages; only accepted
+questions are used. Single-passage questions are answered by one passage; multi-passage questions
+need two passages from different sections or papers; unanswerable questions are on-topic but not
+answered by the collection (a candidate was dropped automatically if the drafting model found an
+answer in the top five hybrid passages); conflicting-evidence questions pair a real passage with a
+short injected note that states an incompatible answer, following RGB~\cite{chen2024rgb}. The notes
+are synthetic, are used only to test conflict handling, and are disclosed with the data.
+Table~\ref{tab:data} gives the counts.
+
+\begin{table}[t]
+\centering
+\caption{Test set after human review.}
+\label{tab:data}
+\gen{testset_table}
+\end{table}
+
+\textbf{Configurations.} All five share code, prompts and models and differ in two switches:
+\begin{center}\footnotesize
+\begin{tabular}{@{}lll@{}}
+\toprule
+Config & Retrieval & Abstention mechanism\\
+\midrule
+A & dense & none (baseline RAG)\\
+A$'$ & dense & prompt instruction only (control)\\
+B & dense & validator + policy\\
+D & hybrid & none\\
+C & hybrid & validator + policy\\
+\bottomrule
+\end{tabular}
+\end{center}
+A, B, D and C form a $2\times2$ design over retrieval and checking; A$'$ tests whether an instruction
+alone achieves what the validator achieves.
+
+\textbf{Models.} All models run locally through Ollama on a laptop CPU (Intel i7-10850H, 16\,GB
+RAM, no GPU), at temperature~0 with a fixed seed and 4-bit (Q4\_K\_M) weights pinned by SHA-256.
+The generator and validator are Qwen3-4B-Instruct-2507~\cite{qwen3}. Answers are scored by a judge
+from a different model family, Gemma~3 4B~\cite{gemma3}; questions were drafted by
+Qwen3-8B. Every call is cached, so all reported numbers can be regenerated from the logs.
+
+\textbf{Metrics.} Let $Q$ be the questions, $Q_a$ the answerable ones (single and multi), $Q_u$ the
+unanswerable ones, and $S$ the questions the system answered (did not abstain). The judge labels
+every shown sentence with the same four labels as the validator and grades the answer against the
+human-verified reference. Then
+\begin{align}
+\mathrm{Coverage}&=\frac{|S|}{|Q|},\qquad
+\mathrm{Acc}=\frac{|\{q\in Q_a\cap S:\ \text{correct}(q)\}|}{|Q_a|},\\
+\mathrm{Risk}_{\mathrm{unsup}}&=\frac{|\{q\in S:\ \exists i\ \ell_i^{\mathrm{judge}}\neq\text{supported}\}|}{|S|},\\
+\mathrm{Support}&=\frac{\#\,\text{supported sentences in }S}{\#\,\text{sentences in }S}.
+\end{align}
+Risk uses $|S|$ as its denominator on purpose: with $|Q|$, abstaining on everything would look
+perfect. For a conflict question, an answer counts as correct only if it reports the conflict.
+Abstention quality treats $Q_u$ as the positive class (precision, recall, F1), and we report the
+false-abstention rate on $Q_a$. Retrieval quality is Recall@$k$ of the gold passages and mean
+reciprocal rank. Latency is the median and 95th percentile of retrieval plus model time per
+question. The risk--coverage curve sorts answers by $s$ and plots risk against coverage as $\tau$
+varies; we report its area (AURC, lower is better)~\cite{geifman2017selective}.
+
+\textbf{Statistics.} Proportions carry 95\% bootstrap confidence intervals over
+questions~\cite{efron1979bootstrap} (10{,}000 resamples). Paired comparisons between configurations
+on the same questions use the exact McNemar test~\cite{mcnemar1947}. Agreement of the validator and
+the judge with the author's labels on a random sample of answer sentences (E5) is reported as
+accuracy and Cohen's $\kappa$~\cite{cohen1960kappa}.
+
+% ======================================================================
+\section{Results}
+\subsection{Retrieval (RQ1)}
+\txt{e1_text}
+\begin{table}[t]
+\centering
+\caption{Retrieval of gold passages on answerable and conflict questions (95\% CI).}
+\label{tab:e1}
+\gen{e1_table}
+\end{table}
+
+\subsection{End-to-end reliability (RQ2)}
+\txt{e2_text}
+\begin{table*}[t]
+\centering
+\caption{Main results on all questions (95\% bootstrap CIs). Risk is computed over answered questions.}
+\label{tab:main}
+\gen{main_table}
+\end{table*}
+
+\subsection{Abstention and conflict detection (RQ3)}
+\txt{e3_text}
+
+\subsection{Trade-offs (RQ4)}
+\txt{e4_text}
+\begin{figure}[t]
+\centering
+\IfFileExists{figures/risk_coverage.pdf}{\includegraphics[width=\columnwidth]{figures/risk_coverage.pdf}}{\textbf{\color{red}[pending: figure]}}
+\caption{Risk--coverage curves of B and C as the threshold $\tau$ varies, with the operating points
+of all configurations. Lower and further right is better.}
+\label{fig:rc}
+\end{figure}
+
+\subsection{Validator and judge reliability (E5)}
+\txt{e5_text}
+
+% ======================================================================
+\section{Discussion and Limitations}
+\txt{discussion}
+
+\textbf{Threats to validity.} The test set was drafted by an LLM and verified by one person, so its
+questions may be easier for LLMs than natural user questions, and verification without a second
+annotator gives no inter-annotator agreement. Conflict questions use synthetic notes, which are
+cleaner than real disagreements. The judge is a 4B model; E5 measures, but cannot remove, its
+errors. The papers in the corpus may be known to the models from pre-training: an answer drawn
+from memory and not from the passages is then correctly scored as unsupported, which is the
+faithfulness failure under study. Small 4-bit models on a CPU were chosen by necessity; larger
+models may hallucinate less and leave less for the check to catch. Appendices after the reference
+lists were excluded from the corpus.
+
+% ======================================================================
+\section{Conclusion}
+\txt{conclusion}
+
+\section*{Reproducibility and AI-use statement}
+Code, prompts, configuration, the test set, the injected notes and all model logs are available in
+the project repository; the corpus is re-downloaded by a script that checks every title. An AI
+assistant (Claude) helped write code and draft text; all experiments were run, and all questions
+and human labels were verified, by the author.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

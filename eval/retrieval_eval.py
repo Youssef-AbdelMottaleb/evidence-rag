@@ -73,7 +73,7 @@ def evaluate(suite, questions: list[dict], cfg: dict) -> tuple[dict, list[dict]]
     for t in sorted({r["type"] for r in per_q}):
         summary["by_type"][t] = {"n": sum(r["type"] == t for r in per_q),
                                  **summarise([r for r in per_q if r["type"] == t])}
-    for metric in ("recall@5", "mrr"):
+    for metric in ("recall@3", "recall@5", "mrr"):  # recall@3 = the generator's context (top_k)
         for a, b in (("vector", "hybrid"), ("bm25", "hybrid"), ("vector", "bm25")):
             d, lo, hi, p = paired_bootstrap_diff([r[f"{a}.{metric}"] for r in per_q],
                                                  [r[f"{b}.{metric}"] for r in per_q],
@@ -94,8 +94,8 @@ def main() -> None:
     o = summary["overall"]
     print(f"E1 on {summary['n_questions']} questions with gold evidence")
     for mode in MODES:
-        r5, mrr = o[mode]["recall@5"], o[mode]["mrr"]
-        print(f"  {mode:7s} Recall@5 {r5['mean']:.3f} [{r5['ci95'][0]:.3f}, {r5['ci95'][1]:.3f}]"
+        r3, r5, mrr = o[mode]["recall@3"], o[mode]["recall@5"], o[mode]["mrr"]
+        print(f"  {mode:7s} Recall@3 {r3['mean']:.3f}  Recall@5 {r5['mean']:.3f} [{r5['ci95'][0]:.3f}, {r5['ci95'][1]:.3f}]"
               f"   MRR {mrr['mean']:.3f}")
 
 
