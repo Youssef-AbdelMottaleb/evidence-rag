@@ -25,25 +25,36 @@ retrieval:
   embed_batch_size: 32
 
 models:
-  generator: claude-haiku-5-5
-  validator: claude-haiku-5-5
-  judge: claude-sonnet-5-5     # larger than generator/validator; same provider (stated limitation)
-  drafter: claude-sonnet-5-5   # drafts candidate questions only; humans verify
+  backend: ollama              # ollama | anthropic
+  ollama:
+    host: http://localhost:11434
+    num_ctx: 8192              # Ollama's default window is too small for 5 passages + prompt
+    think: false               # qwen3 "thinking" off: far too slow on CPU; stated in the paper
+    seed: 5261
+    keep_alive: 30m            # keep the local model loaded between calls
+  generator: qwen3:8b          # local, CPU; final choice after scripts/bench_models.py
+  validator: qwen3:8b
+  # Judge: a different model family (Google Gemma) from the system (Qwen), local, imported from
+  # a pinned GGUF by scripts/setup_judge_model.sh. Cloud models were not usable: minimax-m2.5 is
+  # retired (HTTP 410) and the others need paid credits (HTTP 402); gpt-oss:20b (13 GB) does not
+  # fit in 16 GB RAM next to the desktop. E5 human labels measure how far the judge can be trusted.
+  judge: gemma3-4b-judge
+  drafter: qwen3:8b            # drafts candidate questions only; every one is human-verified
   max_tokens: 700
-  temperature: 0.0             # set to null if the API rejects the parameter for a model
+  temperature: 0.0
 
 policy:
   tau: 0.5        # s < tau            -> abstain
   tau_high: 1.0   # tau <= s < tau_high -> qualified (supported sentences only); s >= tau_high -> answer
 
-testset_targets:
-  single: 60
-  multi: 30
-  unanswerable: 40
-  conflict: 20
+testset_targets:   # 100 in total: CPU inference limits the run size (roadmap, 12 Dec)
+  single: 40
+  multi: 20
+  unanswerable: 25
+  conflict: 15
   oversample: 1.6   # draft this many times the target, humans reject the weak ones
 
 eval:
   bootstrap_samples: 10000
   seed: 5261
-  workers: 4       # parallel questions per configuration
+  workers: 1       # 1 for a local CPU model: parallel requests only queue, and queue time would inflate measured latency

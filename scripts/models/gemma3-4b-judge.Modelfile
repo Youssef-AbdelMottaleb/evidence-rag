@@ -1,0 +1,19 @@
+# Judge model: Google Gemma 3 4B instruction-tuned, Q4_K_M GGUF
+# (unsloth/gemma-3-4b-it-GGUF @ 5a3566e7, SHA-256 04a43a22...7d19; see scripts/setup_judge_model.sh).
+# Gemma has no system role: a system message is sent as a user turn, as in Ollama's own gemma3 template.
+FROM ../../models/gemma-3-4b-it-Q4_K_M.gguf
+
+TEMPLATE """{{- range $i, $_ := .Messages }}
+{{- $last := eq (len (slice $.Messages $i)) 1 }}
+{{- if or (eq .Role "user") (eq .Role "system") }}<start_of_turn>user
+{{ .Content }}<end_of_turn>
+{{ if $last }}<start_of_turn>model
+{{ end }}
+{{- else if eq .Role "assistant" }}<start_of_turn>model
+{{ .Content }}{{ if not $last }}<end_of_turn>
+{{ end }}
+{{- end }}
+{{- end }}"""
+
+PARAMETER stop "<end_of_turn>"
+PARAMETER temperature 0

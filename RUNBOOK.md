@@ -14,31 +14,40 @@ due **Tuesday 15 December 2026**. These experiments produce every number the pap
 3. **Freeze before the full run.** After the smoke test passes, commit and tag `freeze-v1`. After that,
    `src/prompts.py`, `config.yaml` (models, retrieval, policy, chunking) and the test set do not change.
    If a bug forces a change, fix it, re-run **all** configurations, and note it in `CHANGELOG.md`.
-4. **Keep the API key out of files.** Read `ANTHROPIC_API_KEY` from the environment only. Never print
-   it, write it to a file or commit it.
+4. **Keep keys out of files.** Models run through Ollama (`models.backend: ollama`), which needs no key.
+   If the `anthropic` backend is ever used, read `ANTHROPIC_API_KEY` from the environment only; never
+   print it, write it to a file or commit it.
 5. **Don't commit or share the corpus PDFs.** `scripts/download_corpus.py` reproduces the corpus.
-6. If a model ID in `config.yaml` is rejected by the API, stop and tell Youssef. Do not substitute
-   another model silently; the model choice is reported in the paper.
+6. If a model in `config.yaml` is rejected (Ollama HTTP 404/410, a retired `:cloud` model, or a role set
+   to `null`), stop and tell Youssef. Do not substitute another model, even one the error message
+   suggests; the model choice is reported in the paper. The code raises `ModelUnavailable` for this.
 
 ## Setup (once)
 
 ```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-export ANTHROPIC_API_KEY=...        # Youssef sets this in his shell, not in a file
-python -m pytest -q                 # all tests must pass (they use stub models, no API calls)
+uv venv --python 3.12 .venv                       # python3 -m venv fails here: python3.12-venv is not installed
+uv pip install --python .venv/bin/python torch --index-url https://download.pytorch.org/whl/cpu
+uv pip install --python .venv/bin/python -r requirements.txt
+source .venv/bin/activate
+python -m pytest -q                               # all tests must pass (stub models, no model calls)
+ollama list                                       # the models named in config.yaml must be listed
 ```
+
+Before any timed step (step 0, 3, 5, 8, 10): the laptop must be **on AC power** with the CPU governor
+not in `powersave`, and the browser closed (qwen3:8b needs about 6 GB of free RAM). On battery the CPU
+runs at about 1 GHz and every timing, including the latency reported in the paper, is distorted.
 
 ## Pipeline, in order
 
 | Step | Command | Check before moving on |
 |---|---|---|
+| 0 Models | `python scripts/bench_models.py --models qwen3:8b` | On AC power. Youssef picks the generator/validator from the projected hours, and the judge/drafter (currently `null`) himself |
 | 1 Corpus | `python scripts/download_corpus.py` | Every line `[OK ]`. On a `MISMATCH`, look up the correct arXiv ID for the expected title; never guess one |
-| 2 Chunks | `python -m src.ingest` | About 1,500–4,000 chunks. Print 5 random chunks and check they are clean prose, with no reference lists or headers |
+| 2 Chunks | `python -m src.ingest` | About 700–900 chunks for the 15-paper corpus (763 on 12 Dec). Print 5 random chunks and check they are clean prose: no interleaved columns, reference lists, tables or headers |
 | 3 Draft (part 1) | `python -m eval.draft_questions --types single,multi,conflict` | Candidates are in `data/testset/candidates.jsonl`; conflict notes are in `data/corpus/injected/` |
 | 4 Index | `python -m src.ingest && python -m src.retrieve` | `data/index/meta.json` has `n_chunks` equal to the chunk count |
 | 5 Draft (part 2) | `python -m eval.draft_questions --types unanswerable` | Unanswerable candidates added |
-| 6 **HUMAN** review | `python -m eval.review_questions`, then `python -m eval.review_questions --export` | Accepted counts near the targets (60/30/40/20); at least 100 in total |
+| 6 **HUMAN** review | `python -m eval.review_questions`, then `python -m eval.review_questions --export` | Accepted counts near the targets (40/20/25/15); at least 80 in total |
 | 7 E1 | `python -m eval.retrieval_eval` | `results/e1_retrieval.json` written |
 | 8 Smoke | `python -m eval.run --limit 2 --out results/smoke` | Open 5 records: answers cite `[P#]`, `validation.parse_ok` is true, the judge's labels have the right length, no API errors |
 | 9 Freeze | `git add -A && git commit -m "freeze-v1" && git tag freeze-v1` | Clean working tree |

@@ -14,3 +14,5 @@ paper/*.blg
 paper/*.fls
 paper/*.fdb_latexmk
 paper/*.synctex.gz
+# local model weights (fetched by scripts/setup_judge_model.sh)
+/models/

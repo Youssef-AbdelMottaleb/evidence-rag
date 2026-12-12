@@ -1,6 +1,7 @@
 """LLM client with a persistent cache, latency and token accounting.
 
-Every request is keyed by a hash of (model, system, user, max_tokens, temperature). A cached
+Every request is keyed by a hash of (model, system, user, max_tokens, temperature, and any
+output-affecting backend options such as Ollama's context size and thinking mode). A cached
 response returns the latency and token counts of the original call, so reported latency is
 always a real API measurement and re-running an experiment costs nothing.
 """
@@ -26,6 +27,7 @@ class LLMResponse:
     latency_s: float
     cached: bool = False
     stop_reason: str | None = None
+    load_s: float = 0.0   # model load time (local backends); excluded from latency_s
 
 
 class LLMCache:
@@ -56,16 +58,27 @@ class LLMCache:
 
 
 class LLM:
-    """Wraps a backend function with caching. Backends: Anthropic API or a test stub."""
+    """Wraps a backend function with caching. Backends: Ollama, Anthropic API or a test stub.
 
-    def __init__(self, backend: Callable[[dict], LLMResponse], cache: LLMCache | None = None):
+    `backend_opts` holds settings that change a model's output (for Ollama: context size,
+    thinking mode, seed). They are part of the cache key, so changing one never replays a
+    reply produced under the old setting.
+    """
+
+    def __init__(self, backend: Callable[[dict], LLMResponse], cache: LLMCache | None = None,
+                 backend_opts: dict | None = None):
         self.backend = backend
         self.cache = cache
+        self.backend_opts = backend_opts
 
     def complete(self, model: str, system: str, user: str, max_tokens: int = 700,
                  temperature: float | None = 0.0) -> LLMResponse:
+        if not model:
+            raise ModelUnavailable("no model configured for this role in config.yaml (models section)")
         request = {"model": model, "system": system, "user": user, "max_tokens": max_tokens,
                    "temperature": temperature}
+        if self.backend_opts:
+            request["backend_opts"] = self.backend_opts
         if self.cache is not None:
             hit = self.cache.get(request)
             if hit is not None:
@@ -97,6 +110,81 @@ def anthropic_backend(max_retries: int = 6) -> Callable[[dict], LLMResponse]:
     return call
 
 
+class ModelUnavailable(RuntimeError):
+    """The server rejected the model itself (missing, retired, not signed in). Never retried:
+    RUNBOOK.md rule 6 says to stop and report, not to substitute another model."""
+
+
+_THINK_BLOCK = re.compile(r"<think>.*?</think>\s*", re.DOTALL)
+
+
+def ollama_backend(host: str = "http://localhost:11434", num_ctx: int = 8192, think: bool = False,
+                   seed: int | None = None, keep_alive: str = "30m", timeout_s: int = 1800,
+                   max_retries: int = 4) -> Callable[[dict], LLMResponse]:
+    """Ollama /api/chat, non-streaming. Works for local models and Ollama ':cloud' models.
+
+    latency_s is the wall-clock time of the request minus the model's load time, so a cold
+    start is not counted as answering time (load time is kept separately in load_s).
+    """
+    import urllib.error
+    import urllib.request
+
+    url = host.rstrip("/") + "/api/chat"
+
+    def call(req: dict) -> LLMResponse:
+        options = {"num_predict": req["max_tokens"], "num_ctx": num_ctx}
+        if req.get("temperature") is not None:
+            options["temperature"] = req["temperature"]
+        if seed is not None:
+            options["seed"] = seed
+        body = {"model": req["model"], "stream": False, "think": think, "keep_alive": keep_alive,
+                "messages": [{"role": "system", "content": req["system"]},
+                             {"role": "user", "content": req["user"]}],
+                "options": options}
+        data = json.dumps(body).encode()
+        for attempt in range(max_retries + 1):
+            t0 = time.perf_counter()
+            try:
+                http_req = urllib.request.Request(url, data, {"Content-Type": "application/json"})
+                with urllib.request.urlopen(http_req, timeout=timeout_s) as resp:
+                    out = json.loads(resp.read())
+                break
+            except urllib.error.HTTPError as exc:
+                detail = exc.read()[:300].decode(errors="replace")
+                if exc.code in (400, 401, 403, 404, 410):
+                    raise ModelUnavailable(f"Ollama rejected model '{req['model']}' "
+                                           f"(HTTP {exc.code}): {detail}") from None
+                if attempt == max_retries:
+                    raise RuntimeError(f"Ollama HTTP {exc.code}: {detail}") from None
+            except (urllib.error.URLError, TimeoutError, ConnectionError) as exc:
+                if attempt == max_retries:
+                    raise RuntimeError(f"cannot reach Ollama at {host}: {exc}") from None
+            time.sleep(min(60, 5 * 2 ** attempt))
+        wall = time.perf_counter() - t0
+        load_s = out.get("load_duration", 0) / 1e9
+        text = _THINK_BLOCK.sub("", out.get("message", {}).get("content", "")).strip()
+        return LLMResponse(text=text, model=out.get("model", req["model"]),
+                           input_tokens=int(out.get("prompt_eval_count", 0)),
+                           output_tokens=int(out.get("eval_count", 0)),
+                           latency_s=max(0.0, wall - load_s), stop_reason=out.get("done_reason"),
+                           load_s=load_s)
+
+    return call
+
+
+def ollama_model_digests(host: str, models: list[str]) -> dict[str, str | None]:
+    """Digest of each local model tag, recorded with every run (a tag such as qwen3:8b can be
+    re-pulled and change; the digest pins the exact weights)."""
+    import urllib.request
+
+    try:
+        with urllib.request.urlopen(host.rstrip("/") + "/api/tags", timeout=10) as resp:
+            tags = {m["name"]: m.get("digest") for m in json.loads(resp.read()).get("models", [])}
+    except Exception:  # recording digests must never stop a run
+        tags = {}
+    return {m: tags.get(m) for m in models if m}
+
+
 def stub_backend(fn: Callable[[str, str, str], str]) -> Callable[[dict], LLMResponse]:
     """Test double: fn(model, system, user) -> text."""
 
@@ -109,7 +197,19 @@ def stub_backend(fn: Callable[[str, str, str], str]) -> Callable[[dict], LLMResp
 
 
 def make_llm(cfg: dict) -> LLM:
-    return LLM(anthropic_backend(), LLMCache(cfg["paths"]["cache"]))
+    m = cfg["models"]
+    backend = m.get("backend", "anthropic")
+    cache = LLMCache(cfg["paths"]["cache"])
+    if backend == "ollama":
+        o = m.get("ollama", {})
+        opts = {"num_ctx": o.get("num_ctx", 8192), "think": o.get("think", False),
+                "seed": o.get("seed")}
+        return LLM(ollama_backend(host=o.get("host", "http://localhost:11434"),
+                                  keep_alive=o.get("keep_alive", "30m"), **opts),
+                   cache, backend_opts=opts)
+    if backend == "anthropic":
+        return LLM(anthropic_backend(), cache)
+    raise ValueError(f"unknown models.backend '{backend}' in config.yaml")
 
 
 def parse_json_object(text: str) -> dict:

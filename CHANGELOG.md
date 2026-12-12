@@ -1,3 +1,16 @@
 # Changelog
 
 - 2026-12-12: initial pipeline, tests with stub models.
+- 2026-12-12: switched models to Ollama (pre-freeze). Added the `ollama` backend (thinking off,
+  num_ctx 8192, seed, model load time excluded from latency, model digests recorded per run),
+  `scripts/bench_models.py`, and `ModelUnavailable` so a rejected model stops the run. Workers 1.
+  Test-set targets 40/20/25/15. Judge and drafter unset: `minimax-m2.5:cloud` is retired (HTTP 410).
+- 2026-12-12: judge = gemma3-4b-judge (Gemma 3 4B, imported from a pinned GGUF; the Ollama
+  registry refuses 0.17.x clients and cloud models need paid credits), drafter = qwen3:8b.
+  `eval.run` split into `--phase system` and `--phase judge` (the two models do not fit in RAM
+  together); configurations run in priority order A, B, A_prime, C, D.
+- 2026-12-12: ingestion fixed before any question was drafted: column-aware block order (the
+  old `sort=True` interleaved two-column text), table blocks dropped, reference cut-off now
+  starts at the first References heading after one third of the document (missed Self-RAG and
+  FActScore before). 1,133 noisy chunks -> 763 clean chunks. Corpus download title-checks URL
+  entries on page 1; MDPI URL moved to its file server.

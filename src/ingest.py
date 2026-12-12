@@ -27,11 +27,62 @@ class Chunk:
 
 # ---------------------------------------------------------------- extraction
 
+_CITE_TOKEN = re.compile(r"^\[\d+(?:[,–-]\s*\d+)*\][.,;]?$")
+
+
+def is_prose(text: str, max_nonprose: float = 0.4) -> bool:
+    """False for table-like blocks: mostly numbers, symbols or bracketed citation numbers."""
+    tokens = text.split()
+    if len(tokens) < 8:
+        return True  # short blocks (headings, single lines) are kept; sentence packing handles them
+    nonprose = sum(1 for t in tokens if _CITE_TOKEN.match(t) or sum(ch.isalpha() for ch in t) < 2)
+    return nonprose / len(tokens) <= max_nonprose
+
+
+def order_blocks(blocks: list[tuple[float, float, float, float, str]], width: float) -> list[str]:
+    """Column-aware reading order for text blocks (x0, y0, x1, y1, text).
+
+    A block crossing the vertical midline is full-width (title, abstract, wide figure caption) and
+    separates bands; within a band the left column is read top to bottom, then the right column.
+    Single-column pages degenerate to plain top-to-bottom order.
+    """
+    mid, tol = width / 2, width * 0.03
+    out: list[str] = []
+    band: list[tuple[float, float, float, float, str]] = []
+
+    def flush() -> None:
+        left = sorted((b for b in band if b[0] < mid - tol), key=lambda b: (b[1], b[0]))
+        right = sorted((b for b in band if b[0] >= mid - tol), key=lambda b: (b[1], b[0]))
+        out.extend(b[4] for b in left + right)
+        band.clear()
+
+    for b in sorted(blocks, key=lambda b: (b[1], b[0])):
+        full_width = b[0] < mid - tol and b[2] > mid + tol
+        if full_width:
+            flush()
+            out.append(b[4])
+        else:
+            band.append(b)
+    flush()
+    return out
+
+
 def extract_pages(pdf_path: str | Path) -> list[str]:
+    """Text of each page in reading order, with table-like blocks removed.
+
+    `get_text(sort=True)` sorts lines by height only, which interleaves the two columns of a
+    two-column paper; reading blocks column by column avoids that.
+    """
     import pymupdf  # imported lazily so tests of other modules do not need it
 
+    pages = []
     with pymupdf.open(pdf_path) as doc:
-        return [page.get_text("text", sort=True) for page in doc]
+        for page in doc:
+            blocks = [(b[0], b[1], b[2], b[3], b[4]) for b in page.get_text("blocks")
+                      if b[6] == 0 and b[4].strip()]
+            ordered = order_blocks(blocks, page.rect.width)
+            pages.append("\n".join(t.strip() for t in ordered if is_prose(t)))
+    return pages
 
 
 def _line_key(line: str) -> str:
@@ -57,16 +108,16 @@ _REF_HEADING = re.compile(r"^\s*(?:\d+\.?\s*)?(references|bibliography|reference
 
 
 def truncate_references(pages: list[str]) -> list[str]:
-    """Drop everything after the last References heading found in the second half.
+    """Drop everything from the first References heading after the first third of the document.
 
-    Appendices after the references are dropped too; this is a documented limitation.
+    Searching only the second half missed papers with long appendices (Self-RAG, FActScore),
+    whose references start before the middle. Appendices after the references are dropped too;
+    this is a documented limitation.
     """
-    half = len(pages) // 2
-    for idx in range(len(pages) - 1, half - 1, -1):
-        matches = list(_REF_HEADING.finditer(pages[idx]))
-        if matches:
-            cut = matches[-1].start()
-            return pages[:idx] + [pages[idx][:cut]]
+    for idx in range(len(pages) // 3, len(pages)):
+        match = _REF_HEADING.search(pages[idx])
+        if match:
+            return pages[:idx] + [pages[idx][:match.start()]]
     return pages
 
 

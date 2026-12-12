@@ -58,3 +58,28 @@ def test_retrievers_find_the_relevant_chunk(tiny_corpus):
         assert "k1" in suite.chunks[hits[0].chunk_id].text, mode
         assert [h.rank for h in hits] == [1, 2, 3]
         assert secs >= 0
+
+
+def test_two_column_reading_order():
+    from src.ingest import order_blocks
+    W = 600
+    blocks = [
+        (50, 10, 550, 40, "TITLE"),            # full width
+        (320, 60, 560, 200, "right-top"),
+        (40, 60, 280, 200, "left-top"),
+        (40, 210, 280, 400, "left-bottom"),
+        (320, 210, 560, 400, "right-bottom"),
+        (50, 420, 550, 450, "FIGURE CAPTION"),  # full width ends the band
+        (40, 460, 280, 600, "left-2"),
+        (320, 460, 560, 600, "right-2"),
+    ]
+    assert order_blocks(blocks, W) == ["TITLE", "left-top", "left-bottom", "right-top", "right-bottom",
+                                       "FIGURE CAPTION", "left-2", "right-2"]
+
+
+def test_table_blocks_are_not_prose():
+    from src.ingest import is_prose
+    assert is_prose("Dense retrievers encode the question and each passage into one vector space and rank them.")
+    assert not is_prose("72.96 29.72 27.04 81.3 [12] [13] 0.45 0.61 12.2 - 33.1 44.0")
+    assert not is_prose("[118] [123] [121] [123] Internet [126] AI [123] [116] [119] [121] [122]")
+    assert is_prose("Short heading 3.2")

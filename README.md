@@ -30,8 +30,8 @@ isolate what hybrid retrieval and the validator each contribute:
 
 ```bash
 pip install -r requirements.txt
-export ANTHROPIC_API_KEY=...
 python -m pytest -q
+ollama list        # models run locally through Ollama; see config.yaml (models section)
 ```
 
 Then follow the step table in [`RUNBOOK.md`](RUNBOOK.md), from corpus download to metrics.
