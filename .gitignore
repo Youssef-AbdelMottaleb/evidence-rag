@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+# PDFs are third-party; the manifest + download script reproduce the corpus
+data/corpus/pdfs/*.pdf
+data/index/
+results/cache/
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.bbl
+paper/*.blg
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.synctex.gz

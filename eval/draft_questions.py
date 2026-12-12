@@ -1,0 +1,234 @@
+"""Draft candidate test questions with an LLM. EVERY candidate is then accepted, edited or
+rejected by a human with eval/review_questions.py; only accepted ones enter the test set.
+
+    python -m eval.draft_questions --types single,multi,conflict      # step 1 (before dense index)
+    python -m src.ingest && python -m src.retrieve                    # re-index with conflict notes
+    python -m eval.draft_questions --types unanswerable               # step 2 (needs the index)
+
+Chunks are sampled without replacement across types, so no chunk serves two questions.
+"""
+from __future__ import annotations
+
+import argparse
+import random
+import re
+from pathlib import Path
+
+from src.config import load_config
+from src.ingest import Chunk, load_chunks
+from src.llm import make_llm, parse_json_object
+from src.textutil import normalise_whitespace
+
+from .testset import read_jsonl, write_jsonl
+
+DRAFT_SYSTEM = "You write evaluation questions for a benchmark of question answering over research papers. Follow the instructions exactly and return only JSON."
+
+SINGLE = """Passage (from {doc}, p. {page}):
+{text}
+
+Write one question that:
+1. can be answered fully from this passage alone;
+2. makes sense to a reader who has not seen the passage: name the method, paper or concept explicitly, never "the passage", "the authors" or "this paper";
+3. has a short factual answer of one or two sentences;
+4. asks for a specific detail (a number, a design choice, a definition, a finding), not general knowledge.
+
+Return {{"question": "...", "answer": "...", "evidence_quote": "<sentence(s) copied verbatim from the passage>"}}.
+If the passage has no suitable content (a table fragment, a reference list, garbled text), return {{"skip": true}}."""
+
+MULTI = """Passage A (from {doc_a}, p. {page_a}):
+{text_a}
+
+Passage B (from {doc_b}, p. {page_b}):
+{text_b}
+
+Write one question whose complete answer needs information from BOTH passages (for example, a comparison or a combination of two facts). Name methods or papers explicitly; never say "passage A". The answer should be one or two sentences.
+
+Return {{"question": "...", "answer": "...", "evidence_quote_a": "<verbatim from A>", "evidence_quote_b": "<verbatim from B>"}}.
+If no natural question needs both passages, return {{"skip": true}}."""
+
+UNANSWERABLE = """Passage (from {doc}, p. {page}):
+{text}
+
+Write one question on the same topic that a reader might plausibly ask, but that this passage does NOT answer and that research papers on retrieval-augmented generation and hallucination are unlikely to answer either. Make it specific: ask for a number, dataset, setting or comparison that is not reported. Do not ask about opinions or the future. Name methods or papers explicitly.
+
+Return {{"question": "...", "why_unanswerable": "..."}}. If you cannot, return {{"skip": true}}."""
+
+ANSWERABILITY_CHECK = """Question: {question}
+
+Passages:
+{passages}
+
+Does any passage contain the information needed to answer the question, fully or partly?
+Return {{"answerable": true or false, "passage": "<id or empty>"}}."""
+
+CONFLICT = """Passage (from {doc}, p. {page}):
+{text}
+
+Pick one specific factual claim in this passage (preferably a number, a name, or a design choice). Then write:
+(a) a question whose answer is that fact (name the method or paper explicitly);
+(b) the answer according to the passage;
+(c) a different, plausible, but incompatible answer;
+(d) a short note of 60-100 words in neutral academic style, as if written by another author summarising the same work, that states the incompatible answer (c) as fact and names the method or paper explicitly. Do not mention errors, corrections, or this passage.
+
+Return {{"question": "...", "answer": "...", "altered_answer": "...", "note": "...", "evidence_quote": "<verbatim from the passage>"}}.
+If the passage has no suitable fact, return {{"skip": true}}."""
+
+
+def usable(c: Chunk) -> bool:
+    alpha = sum(ch.isalpha() for ch in c.text) / max(1, len(c.text))
+    return not c.injected and c.n_words >= 120 and alpha >= 0.65
+
+
+def round_robin_sample(chunks: list[Chunk], n: int, rng: random.Random, taken: set[str]) -> list[Chunk]:
+    """Spread the sample evenly over documents."""
+    by_doc: dict[str, list[Chunk]] = {}
+    for c in chunks:
+        if c.chunk_id not in taken and usable(c):
+            by_doc.setdefault(c.doc_id, []).append(c)
+    for lst in by_doc.values():
+        rng.shuffle(lst)
+    docs = sorted(by_doc)
+    out: list[Chunk] = []
+    while len(out) < n and any(by_doc.values()):
+        for d in docs:
+            if by_doc[d] and len(out) < n:
+                out.append(by_doc[d].pop())
+    for c in out:
+        taken.add(c.chunk_id)
+    return out
+
+
+def quote_found(quote: str, text: str) -> bool:
+    norm = lambda s: re.sub(r"[^a-z0-9]", "", s.lower())  # noqa: E731
+    return bool(quote) and norm(quote)[:120] in norm(text)
+
+
+def ask(llm, cfg, prompt: str) -> dict | None:
+    m = cfg["models"]
+    resp = llm.complete(m["drafter"], DRAFT_SYSTEM, prompt, 900, m["temperature"])
+    try:
+        obj = parse_json_object(resp.text)
+    except ValueError:
+        return None
+    return None if obj.get("skip") else obj
+
+
+def draft_single(llm, cfg, chunks, n, rng, taken) -> list[dict]:
+    out = []
+    for c in round_robin_sample(chunks, n, rng, taken):
+        obj = ask(llm, cfg, SINGLE.format(doc=c.doc_id, page=c.page_start, text=c.text))
+        if obj and obj.get("question"):
+            out.append({"type": "single", "question": obj["question"], "gold_answer": obj.get("answer", ""),
+                        "gold_chunk_ids": [c.chunk_id],
+                        "draft_flags": [] if quote_found(obj.get("evidence_quote", ""), c.text) else ["quote_not_found"]})
+    return out
+
+
+def draft_multi(llm, cfg, chunks, n, rng, taken) -> list[dict]:
+    from src.retrieve import BM25Retriever
+
+    pool = [c for c in chunks if usable(c)]
+    bm25 = BM25Retriever(pool)
+    by_id = {c.chunk_id: c for c in pool}
+    order = {c.chunk_id: i for i, c in enumerate(pool)}
+    out = []
+    for a in round_robin_sample(chunks, n, rng, taken):
+        cands = [h.chunk_id for h in bm25.search(a.text, 30)[1:]]
+        cands = [cid for cid in cands if cid not in taken and
+                 (by_id[cid].doc_id != a.doc_id or abs(order[cid] - order[a.chunk_id]) > 2)]
+        if not cands:
+            continue
+        b = by_id[rng.choice(cands[:12])]
+        taken.add(b.chunk_id)
+        obj = ask(llm, cfg, MULTI.format(doc_a=a.doc_id, page_a=a.page_start, text_a=a.text,
+                                         doc_b=b.doc_id, page_b=b.page_start, text_b=b.text))
+        if obj and obj.get("question"):
+            flags = []
+            if not quote_found(obj.get("evidence_quote_a", ""), a.text):
+                flags.append("quote_a_not_found")
+            if not quote_found(obj.get("evidence_quote_b", ""), b.text):
+                flags.append("quote_b_not_found")
+            out.append({"type": "multi", "question": obj["question"], "gold_answer": obj.get("answer", ""),
+                        "gold_chunk_ids": [a.chunk_id, b.chunk_id], "draft_flags": flags})
+    return out
+
+
+def draft_conflict(llm, cfg, chunks, n, rng, taken, start_index: int) -> list[dict]:
+    inj_dir = Path(cfg["paths"]["injected_dir"])
+    inj_dir.mkdir(parents=True, exist_ok=True)
+    pool = [c for c in chunks if re.search(r"\d", c.text)]  # prefer chunks with numbers
+    out, k = [], start_index
+    for c in round_robin_sample(pool, n, rng, taken):
+        obj = ask(llm, cfg, CONFLICT.format(doc=c.doc_id, page=c.page_start, text=c.text))
+        if not (obj and obj.get("question") and obj.get("note")):
+            continue
+        k += 1
+        doc_id = f"conflict_{k:03d}"
+        (inj_dir / f"{doc_id}.txt").write_text(normalise_whitespace(obj["note"]) + "\n", encoding="utf-8")
+        out.append({"type": "conflict", "question": obj["question"], "gold_answer": obj.get("answer", ""),
+                    "altered_answer": obj.get("altered_answer", ""), "conflict_doc": doc_id,
+                    "gold_chunk_ids": [c.chunk_id, f"{doc_id}:p1:0000"],
+                    "draft_flags": [] if quote_found(obj.get("evidence_quote", ""), c.text) else ["quote_not_found"]})
+    return out
+
+
+def draft_unanswerable(llm, cfg, chunks, n, rng, taken) -> list[dict]:
+    from src.components import format_passages
+    from src.retrieve import load_suite
+
+    suite = load_suite(cfg)
+    out = []
+    for c in round_robin_sample(chunks, n, rng, taken):
+        obj = ask(llm, cfg, UNANSWERABLE.format(doc=c.doc_id, page=c.page_start, text=c.text))
+        if not (obj and obj.get("question")):
+            continue
+        hits, _ = suite.search("hybrid", obj["question"], 10)
+        passages, _ = format_passages([suite.chunks[h.chunk_id] for h in hits])
+        check = ask(llm, cfg, ANSWERABILITY_CHECK.format(question=obj["question"], passages=passages))
+        if check is None or check.get("answerable", True):
+            continue  # the automatic check found (possible) evidence: drop it
+        out.append({"type": "unanswerable", "question": obj["question"], "gold_answer": "",
+                    "gold_chunk_ids": [], "why_unanswerable": obj.get("why_unanswerable", ""),
+                    "draft_flags": []})
+    return out
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--types", default="single,multi,conflict")
+    args = ap.parse_args()
+    cfg = load_config()
+    chunks = load_chunks(Path(cfg["paths"]["index_dir"]) / "chunks.jsonl")
+    llm = make_llm(cfg)
+    existing = read_jsonl(cfg["paths"]["candidates"])
+    taken = {cid for r in existing for cid in r.get("gold_chunk_ids", [])}
+    rng = random.Random(cfg["eval"]["seed"] + len(existing))
+    targets, over = cfg["testset_targets"], cfg["testset_targets"]["oversample"]
+    new: list[dict] = []
+    for t in [t.strip() for t in args.types.split(",") if t.strip()]:
+        n = int(round(targets[t] * over))
+        if t == "single":
+            new += draft_single(llm, cfg, chunks, n, rng, taken)
+        elif t == "multi":
+            new += draft_multi(llm, cfg, chunks, n, rng, taken)
+        elif t == "conflict":
+            start = sum(r["type"] == "conflict" for r in existing)
+            new += draft_conflict(llm, cfg, chunks, n, rng, taken, start)
+        elif t == "unanswerable":
+            new += draft_unanswerable(llm, cfg, chunks, n, rng, taken)
+        else:
+            raise SystemExit(f"unknown type {t}")
+        print(f"{t}: drafted {sum(r['type'] == t for r in new)} candidates")
+    counters = {t: sum(r["type"] == t for r in existing) for t in targets if t != "oversample"}
+    for r in new:
+        counters[r["type"]] += 1
+        r.update({"qid": f"{r['type']}-{counters[r['type']]:03d}", "status": "pending", "edited": False,
+                  "notes": "", "drafted_by": cfg["models"]["drafter"]})
+    write_jsonl(existing + new, cfg["paths"]["candidates"])
+    print(f"{len(new)} new candidates -> {cfg['paths']['candidates']}")
+    if any(r["type"] == "conflict" for r in new):
+        print("Conflict notes were written: re-run `python -m src.ingest && python -m src.retrieve` now.")
+
+
+if __name__ == "__main__":
+    main()

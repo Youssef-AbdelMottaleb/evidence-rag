@@ -1,0 +1,71 @@
+# Runbook for the evidence-aware RAG experiments
+
+Project: CSCE 5261 (AUC) research project, "Improving the Reliability of Retrieval-Augmented
+Generation through Evidence-Aware Answering and Abstention". The paper and the presentation are
+due **Tuesday 15 December 2026**. These experiments produce every number the paper reports.
+
+## Integrity rules (non-negotiable)
+
+1. **Never invent or edit results.** Every number reported comes from `results/metrics/*.json`
+   or `results/e1_retrieval.json`, produced by the scripts below. Do not hand-edit files in `results/`.
+2. **Human-only steps stay human.** `eval.review_questions` and `eval.label_support` are interactive
+   and must be answered by Youssef himself. Never answer their prompts, never pipe input into them,
+   never write `questions.jsonl` or `human_labels.jsonl` any other way.
+3. **Freeze before the full run.** After the smoke test passes, commit and tag `freeze-v1`. After that,
+   `src/prompts.py`, `config.yaml` (models, retrieval, policy, chunking) and the test set do not change.
+   If a bug forces a change, fix it, re-run **all** configurations, and note it in `CHANGELOG.md`.
+4. **Keep the API key out of files.** Read `ANTHROPIC_API_KEY` from the environment only. Never print
+   it, write it to a file or commit it.
+5. **Don't commit or share the corpus PDFs.** `scripts/download_corpus.py` reproduces the corpus.
+6. If a model ID in `config.yaml` is rejected by the API, stop and tell Youssef. Do not substitute
+   another model silently; the model choice is reported in the paper.
+
+## Setup (once)
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+export ANTHROPIC_API_KEY=...        # Youssef sets this in his shell, not in a file
+python -m pytest -q                 # all tests must pass (they use stub models, no API calls)
+```
+
+## Pipeline, in order
+
+| Step | Command | Check before moving on |
+|---|---|---|
+| 1 Corpus | `python scripts/download_corpus.py` | Every line `[OK ]`. On a `MISMATCH`, look up the correct arXiv ID for the expected title; never guess one |
+| 2 Chunks | `python -m src.ingest` | About 1,500–4,000 chunks. Print 5 random chunks and check they are clean prose, with no reference lists or headers |
+| 3 Draft (part 1) | `python -m eval.draft_questions --types single,multi,conflict` | Candidates are in `data/testset/candidates.jsonl`; conflict notes are in `data/corpus/injected/` |
+| 4 Index | `python -m src.ingest && python -m src.retrieve` | `data/index/meta.json` has `n_chunks` equal to the chunk count |
+| 5 Draft (part 2) | `python -m eval.draft_questions --types unanswerable` | Unanswerable candidates added |
+| 6 **HUMAN** review | `python -m eval.review_questions`, then `python -m eval.review_questions --export` | Accepted counts near the targets (60/30/40/20); at least 100 in total |
+| 7 E1 | `python -m eval.retrieval_eval` | `results/e1_retrieval.json` written |
+| 8 Smoke | `python -m eval.run --limit 2 --out results/smoke` | Open 5 records: answers cite `[P#]`, `validation.parse_ok` is true, the judge's labels have the right length, no API errors |
+| 9 Freeze | `git add -A && git commit -m "freeze-v1" && git tag freeze-v1` | Clean working tree |
+| 10 Full run | `python -m eval.run` | 5 files in `results/runs/`, each with one line per question. Re-run the same command to retry failures |
+| 11 **HUMAN** E5 | `python -m eval.label_support --n 70` | `results/human_labels.jsonl` |
+| 12 Metrics | `python -m eval.metrics` | `results/metrics/*.json`; check `judge_parse_failures` is 0 or near 0 |
+| 13 Hand back | see below | |
+
+## What to send back for the analysis and the paper
+
+Zip these and give the archive to Youssef (the cache and PDFs stay out):
+
+```bash
+pip freeze > results/pip_freeze.txt
+git rev-parse HEAD > results/git_commit.txt
+zip -r handback.zip results/runs results/metrics results/e1_retrieval.json results/e1_per_question.jsonl \
+    results/human_labels.jsonl results/pip_freeze.txt results/git_commit.txt \
+    data/testset data/index/chunks.jsonl data/index/meta.json data/corpus/manifest.csv data/corpus/injected config.yaml
+```
+
+## Code map
+
+- `src/ingest.py`: PyMuPDF extraction, header/footer and reference removal, sentence-aware chunks with page numbers
+- `src/retrieve.py`: BM25, dense (bge-small + FAISS), reciprocal rank fusion
+- `src/prompts.py`: every prompt (frozen at `freeze-v1`)
+- `src/components.py`: generator, validator (per-sentence labels, support score s), answer policy
+- `src/pipeline.py`: configurations A, A_prime, B, C, D
+- `src/llm.py`: Anthropic client with a SQLite cache (cached calls replay their original latency)
+- `eval/`: question drafting, human review, E1 retrieval eval, run harness, judge, metrics, E5 labelling
+- `app/streamlit_app.py`: demo (`streamlit run app/streamlit_app.py`)

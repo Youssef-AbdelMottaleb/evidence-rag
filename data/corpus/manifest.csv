@@ -1,0 +1,16 @@
+doc_id,source,identifier,expected_title,licence_note
+lewis2020_rag,arxiv,2005.11401,Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks,arXiv; not redistributed
+karpukhin2020_dpr,arxiv,2004.04906,Dense Passage Retrieval for Open-Domain Question Answering,arXiv; not redistributed
+gao2023_ragsurvey,arxiv,2312.10997,Retrieval-Augmented Generation for Large Language Models: A Survey,arXiv; not redistributed
+asai2023_selfrag,arxiv,2310.11511,"Self-RAG: Learning to Retrieve, Generate, and Critique through Self-Reflection",arXiv; not redistributed
+yan2024_crag,arxiv,2401.15884,Corrective Retrieval Augmented Generation,arXiv; not redistributed
+es2023_ragas,arxiv,2309.15217,RAGAS: Automated Evaluation of Retrieval Augmented Generation,arXiv; not redistributed
+saadfalcon2023_ares,arxiv,2311.09476,ARES: An Automated Evaluation Framework for Retrieval-Augmented Generation Systems,arXiv; not redistributed
+chen2023_rgb,arxiv,2309.01431,Benchmarking Large Language Models in Retrieval-Augmented Generation,arXiv; not redistributed
+liu2023_lostmiddle,arxiv,2307.03172,Lost in the Middle: How Language Models Use Long Contexts,arXiv; not redistributed
+min2023_factscore,arxiv,2305.14251,FActScore: Fine-grained Atomic Evaluation of Factual Precision in Long Form Text Generation,arXiv; not redistributed
+manakul2023_selfcheckgpt,arxiv,2303.08896,SelfCheckGPT: Zero-Resource Black-Box Hallucination Detection for Generative Large Language Models,arXiv; not redistributed
+huang2023_hallusurvey,arxiv,2311.05232,"A Survey on Hallucination in Large Language Models: Principles, Taxonomy, Challenges, and Open Questions",arXiv; not redistributed
+malin2025_faithfulness,arxiv,2501.00269,A review of faithfulness metrics for hallucination assessment in Large Language Models,arXiv; not redistributed
+brown2025_ragslr,arxiv,2508.06401,"A Systematic Literature Review of Retrieval-Augmented Generation: Techniques, Metrics, and Challenges",arXiv; not redistributed
+zhang2025_hallumitigation,url,https://www.mdpi.com/2227-7390/13/5/856/pdf,Hallucination Mitigation for Retrieval-Augmented Large Language Models: A Review,CC BY 4.0 (MDPI open access)

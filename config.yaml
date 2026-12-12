@@ -1,0 +1,49 @@
+# Single source of truth for every experiment. Freeze this file (and src/prompts.py)
+# before the full runs on Monday; record its git hash in the paper.
+
+paths:
+  corpus_dir: data/corpus/pdfs          # downloaded PDFs (not committed; see manifest.csv)
+  injected_dir: data/corpus/injected    # counterfactual notes for the conflict subset (.txt)
+  index_dir: data/index                 # chunks.jsonl, dense.npy, meta.json
+  candidates: data/testset/candidates.jsonl   # LLM-drafted questions awaiting review
+  testset: data/testset/questions.jsonl       # human-verified questions (the test set)
+  results_dir: results
+  cache: results/cache/llm_cache.sqlite
+
+chunking:
+  target_words: 220      # ~300 tokens
+  overlap_words: 40      # ~50 tokens
+  min_words: 40          # a shorter tail chunk is merged into the previous one
+  drop_references: true  # cut text after a final "References"/"Bibliography" heading
+
+retrieval:
+  top_k: 5               # passages given to the generator
+  candidate_k: 50        # depth of each list before reciprocal rank fusion
+  rrf_k: 60              # Cormack et al. (2009) constant
+  embed_model: BAAI/bge-small-en-v1.5
+  query_prefix: "Represent this sentence for searching relevant passages: "
+  embed_batch_size: 32
+
+models:
+  generator: claude-haiku-5-5
+  validator: claude-haiku-5-5
+  judge: claude-sonnet-5-5     # larger than generator/validator; same provider (stated limitation)
+  drafter: claude-sonnet-5-5   # drafts candidate questions only; humans verify
+  max_tokens: 700
+  temperature: 0.0             # set to null if the API rejects the parameter for a model
+
+policy:
+  tau: 0.5        # s < tau            -> abstain
+  tau_high: 1.0   # tau <= s < tau_high -> qualified (supported sentences only); s >= tau_high -> answer
+
+testset_targets:
+  single: 60
+  multi: 30
+  unanswerable: 40
+  conflict: 20
+  oversample: 1.6   # draft this many times the target, humans reject the weak ones
+
+eval:
+  bootstrap_samples: 10000
+  seed: 5261
+  workers: 4       # parallel questions per configuration
