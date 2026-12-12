@@ -19,6 +19,7 @@ from pathlib import Path
 from src.config import load_config
 from src.ingest import load_chunks
 
+from .draft_questions import drafting_lock
 from .testset import read_jsonl, write_jsonl
 
 W = 100
@@ -41,6 +42,11 @@ def main() -> None:
     args = ap.parse_args()
     cfg = load_config()
     path = cfg["paths"]["candidates"]
+    lock = drafting_lock(cfg)
+    if lock.exists():
+        raise SystemExit(f"Drafting is still running ({lock} exists). It rewrites {path} when it ends, "
+                         "which would erase this review. Wait for it to finish. If no drafting job is "
+                         "running (it crashed), delete the lock file and start again.")
     rows = read_jsonl(path)
     targets = cfg["testset_targets"]
 

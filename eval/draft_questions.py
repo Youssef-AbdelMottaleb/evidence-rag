@@ -194,11 +194,28 @@ def draft_unanswerable(llm, cfg, chunks, n, rng, taken) -> list[dict]:
     return out
 
 
+def drafting_lock(cfg: dict) -> Path:
+    """Marker that drafting is running. Drafting rewrites candidates.jsonl when it finishes, so a
+    review saved in the meantime would be overwritten; eval.review_questions refuses to start while
+    this file exists."""
+    return Path(cfg["paths"]["candidates"]).with_name(".drafting.lock")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--types", default="single,multi,conflict")
     args = ap.parse_args()
     cfg = load_config()
+    lock = drafting_lock(cfg)
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    lock.touch()
+    try:
+        draft(cfg, args.types)
+    finally:
+        lock.unlink(missing_ok=True)
+
+
+def draft(cfg: dict, types: str) -> None:
     chunks = load_chunks(Path(cfg["paths"]["index_dir"]) / "chunks.jsonl")
     llm = make_llm(cfg)
     existing = read_jsonl(cfg["paths"]["candidates"])
@@ -206,7 +223,7 @@ def main() -> None:
     rng = random.Random(cfg["eval"]["seed"] + len(existing))
     targets, over = cfg["testset_targets"], cfg["testset_targets"]["oversample"]
     new: list[dict] = []
-    for t in [t.strip() for t in args.types.split(",") if t.strip()]:
+    for t in [t.strip() for t in types.split(",") if t.strip()]:
         n = int(round(targets[t] * over))
         if t == "single":
             new += draft_single(llm, cfg, chunks, n, rng, taken)
