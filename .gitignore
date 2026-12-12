@@ -17,3 +17,4 @@ paper/*.synctex.gz
 # local model weights (fetched by scripts/setup_models.sh)
 /models/
 logs/
+.drafting.lock
