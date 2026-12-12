@@ -9,3 +9,4 @@ pyyaml>=6.0
 matplotlib>=3.8
 streamlit>=1.35
 pytest>=8.0
+python-pptx>=1.0

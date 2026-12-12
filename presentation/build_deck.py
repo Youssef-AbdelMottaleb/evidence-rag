@@ -1,0 +1,942 @@
+"""Build the presentation (presentation/evidence_rag.pptx) from the project's own files.
+
+    python presentation/build_deck.py
+
+Static slides (problem, method, setup) are written here. The numbers on the setup and result slides
+are read from data/index/, data/testset/, results/e1_retrieval.json and results/metrics/*.json at
+build time, never typed in. Until a results file exists, its slide shows a red "[pending]" panel,
+so a half-finished deck cannot be mistaken for a finished one. Re-run after `python -m eval.metrics`.
+"""
+from __future__ import annotations
+
+import json
+import re
+import statistics
+from collections import Counter
+from pathlib import Path
+
+from pptx import Presentation
+from pptx.chart.data import CategoryChartData, XyChartData
+from pptx.dml.color import RGBColor
+from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION, XL_LEGEND_POSITION, XL_MARKER_STYLE
+from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE
+from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+from pptx.util import Inches, Pt
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "presentation" / "evidence_rag.pptx"
+RES = ROOT / "results"
+
+# ---------------------------------------------------------------- design system
+FONT = "Arial"
+INK = "17202A"        # dominant dark (title, divider and closing slides, text)
+MUTED = "5D6D7E"      # captions, secondary text
+TINT = "EEF1F4"       # card background on white slides
+LINE = "D5DBE1"
+WHITE = "FFFFFF"
+PENDING = "C0392B"
+# Evidence labels and policy decisions share one traffic-light scale; it is the deck's motif.
+SUP, PART, UNSUP, CONTRA = "1E8449", "B7950B", "CA6F1E", "A93226"
+ANSWER, QUALIFY, ABSTAIN, WARN = SUP, PART, "566573", CONTRA
+CFG_COLORS = {"A": "85929E", "A_prime": "B7950B", "B": "1F618D", "D": "A9CCE3", "C": "1E8449"}
+CFG_NAMES = {"A": "A", "A_prime": "A′", "B": "B", "D": "D", "C": "C"}
+ORDER = ["A", "A_prime", "B", "D", "C"]
+
+W, H = 13.333, 7.5
+MX = 0.6  # side margin
+
+
+def rgb(h: str) -> RGBColor:
+    return RGBColor.from_string(h)
+
+
+def js(path: Path):
+    return json.loads(path.read_text()) if path.exists() else None
+
+
+def jl(path: Path) -> list[dict]:
+    if not path.exists():
+        return []
+    return [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x.strip()]
+
+
+# ---------------------------------------------------------------- drawing helpers
+class Deck:
+    def __init__(self) -> None:
+        self.prs = Presentation()
+        self.prs.slide_width, self.prs.slide_height = Inches(W), Inches(H)
+        self.n = 0
+
+    def slide(self, title: str, dark: bool = False, footer: bool = True):
+        s = self.prs.slides.add_slide(self.prs.slide_layouts[5])  # "Title Only": keeps a real title
+        self.n += 1
+        s.background.fill.solid()
+        s.background.fill.fore_color.rgb = rgb(INK if dark else WHITE)
+        t = s.shapes.title
+        t.left, t.top, t.width, t.height = Inches(MX), Inches(0.4), Inches(W - 2 * MX), Inches(0.9)
+        tf = t.text_frame
+        tf.margin_left = tf.margin_right = 0
+        tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+        tf.text = title
+        p = tf.paragraphs[0]
+        p.alignment = PP_ALIGN.LEFT
+        for r in p.runs:
+            r.font.name, r.font.size, r.font.bold = FONT, Pt(30), True
+            r.font.color.rgb = rgb(WHITE if dark else INK)
+        if footer:
+            col = "AEB6BF" if dark else MUTED
+            text(s, MX, H - 0.45, 6, 0.3, "Evidence-aware RAG  ·  CSCE 5261", size=10, color=col)
+            text(s, W - MX - 1, H - 0.45, 1, 0.3, str(self.n), size=10, color=col, align=PP_ALIGN.RIGHT)
+        return s
+
+    def save(self) -> None:
+        OUT.parent.mkdir(parents=True, exist_ok=True)
+        self.prs.save(OUT)
+
+
+def _runs(p, content, size, color, bold, italic):
+    """content: str, or list of str / (str, {size,color,bold,italic}) runs."""
+    items = [content] if isinstance(content, str) else content
+    for it in items:
+        txt, o = (it, {}) if isinstance(it, str) else it
+        r = p.add_run()
+        r.text = txt
+        f = r.font
+        f.name = FONT
+        f.size = Pt(o.get("size", size))
+        f.bold = o.get("bold", bold)
+        f.italic = o.get("italic", italic)
+        f.color.rgb = rgb(o.get("color", color))
+
+
+def text(s, x, y, w, h, paras, size=16, color=INK, bold=False, italic=False, align=PP_ALIGN.LEFT,
+         anchor=MSO_ANCHOR.TOP, space_after=6, name=None):
+    """paras: one paragraph (str or runs) or a list of paragraphs given as a tuple/list of those."""
+    tb = s.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
+    if name:
+        tb.name = name
+    tf = tb.text_frame
+    tf.word_wrap = True
+    tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
+    tf.vertical_anchor = anchor
+    plist = paras if isinstance(paras, tuple) else (paras,)
+    for i, para in enumerate(plist):
+        p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+        p.alignment = align
+        p.space_after = Pt(space_after)
+        _runs(p, para, size, color, bold, italic)
+    return tb
+
+
+def box(s, x, y, w, h, fill=TINT, line=None, radius=0.08, shape=MSO_SHAPE.ROUNDED_RECTANGLE, dash=False):
+    sh = s.shapes.add_shape(shape, Inches(x), Inches(y), Inches(w), Inches(h))
+    if shape == MSO_SHAPE.ROUNDED_RECTANGLE:
+        sh.adjustments[0] = radius
+    if fill is None:
+        sh.fill.background()
+    else:
+        sh.fill.solid()
+        sh.fill.fore_color.rgb = rgb(fill)
+    if line is None:
+        sh.line.fill.background()
+    else:
+        sh.line.color.rgb = rgb(line)
+        sh.line.width = Pt(1.25)
+        if dash:
+            from pptx.enum.dml import MSO_LINE
+            sh.line.dash_style = MSO_LINE.DASH
+    sh.shadow.inherit = False
+    sh.text_frame.text = ""
+    return sh
+
+
+def boxed_text(s, x, y, w, h, paras, fill=TINT, size=15, color=INK, pad=0.2, bold=False,
+               align=PP_ALIGN.LEFT, anchor=MSO_ANCHOR.TOP, line=None):
+    box(s, x, y, w, h, fill=fill, line=line)
+    return text(s, x + pad, y + pad, w - 2 * pad, h - 2 * pad, paras, size=size, color=color, bold=bold,
+                align=align, anchor=anchor)
+
+
+def circle(s, x, y, d, label, fill=INK, color=WHITE, size=16):
+    sh = s.shapes.add_shape(MSO_SHAPE.OVAL, Inches(x), Inches(y), Inches(d), Inches(d))
+    sh.fill.solid()
+    sh.fill.fore_color.rgb = rgb(fill)
+    sh.line.fill.background()
+    sh.shadow.inherit = False
+    tf = sh.text_frame
+    tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
+    tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+    p = tf.paragraphs[0]
+    p.alignment = PP_ALIGN.CENTER
+    _runs(p, label, size, color, True, False)
+    return sh
+
+
+def chip(s, x, y, label, fill, w=None, h=0.38, size=13):
+    w = w or (0.22 + 0.105 * len(label))
+    sh = box(s, x, y, w, h, fill=fill, radius=0.5)
+    tf = sh.text_frame
+    tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
+    tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+    p = tf.paragraphs[0]
+    p.alignment = PP_ALIGN.CENTER
+    _runs(p, label, size, WHITE, True, False)
+    return w
+
+
+def arrow(s, x1, y1, x2, y2, color=MUTED, width=1.75):
+    c = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(x1), Inches(y1), Inches(x2), Inches(y2))
+    c.line.color.rgb = rgb(color)
+    c.line.width = Pt(width)
+    ln = c.line._get_or_add_ln()
+    tail = ln.makeelement("{http://schemas.openxmlformats.org/drawingml/2006/main}tailEnd",
+                          {"type": "triangle", "w": "med", "len": "med"})
+    ln.append(tail)
+    return c
+
+
+def notes(s, txt: str) -> None:
+    s.notes_slide.notes_text_frame.text = re.sub(r"\s+", " ", txt).strip()
+
+
+def pending(s, x, y, w, h, source: str, what: str) -> None:
+    box(s, x, y, w, h, fill="FBEEEE", line=PENDING, dash=True)
+    text(s, x + 0.4, y + 0.35, w - 0.8, h - 0.7, (
+        [("[pending]  ", {"bold": True, "color": PENDING}), ("No results yet. This slide fills itself from ", {}),
+         (source, {"bold": True}), (" when you re-run ", {}), ("python presentation/build_deck.py", {"bold": True}),
+         (".", {})],
+        [("It will show: ", {"bold": True}), (what, {})]), size=15, color=INK, space_after=10)
+
+
+def style_chart(chart, legend=True, size=12):
+    chart.font.name = FONT
+    chart.font.size = Pt(size)
+    chart.font.color.rgb = rgb(INK)
+    chart.has_legend = legend
+    if legend:
+        chart.legend.position = XL_LEGEND_POSITION.BOTTOM
+        chart.legend.include_in_layout = False
+        chart.legend.font.size = Pt(size)
+
+
+def gridlines(axis):
+    axis.has_major_gridlines = True
+    axis.major_gridlines.format.line.color.rgb = rgb(LINE)
+    axis.major_gridlines.format.line.width = Pt(0.75)
+    axis.format.line.color.rgb = rgb(LINE)
+
+
+def pct(d) -> str:
+    if d is None:
+        return "–"
+    v = d["mean"] if isinstance(d, dict) else d
+    return "–" if v != v else f"{100 * v:.0f}%"
+
+
+def pct_ci(d) -> str:
+    if not d or d.get("n", 1) == 0 or d["mean"] != d["mean"]:
+        return "–"
+    lo, hi = d["ci95"]
+    return f"{100 * d['mean']:.0f}% [{100 * lo:.0f}, {100 * hi:.0f}]"
+
+
+def table(s, x, y, w, rows: list[list[str]], col_w: list[float], size=13, row_h=0.42, bold_first_col=True):
+    shp = s.shapes.add_table(len(rows), len(rows[0]), Inches(x), Inches(y), Inches(w), Inches(row_h * len(rows)))
+    tbl = shp.table
+    for j, cw in enumerate(col_w):
+        tbl.columns[j].width = Inches(cw)
+    for i, row in enumerate(rows):
+        tbl.rows[i].height = Inches(row_h)
+        for j, val in enumerate(row):
+            cell = tbl.cell(i, j)
+            cell.fill.solid()
+            cell.fill.fore_color.rgb = rgb(INK if i == 0 else (TINT if i % 2 == 0 else WHITE))
+            cell.margin_left = cell.margin_right = Inches(0.08)
+            cell.vertical_anchor = MSO_ANCHOR.MIDDLE
+            tf = cell.text_frame
+            tf.text = ""
+            p = tf.paragraphs[0]
+            p.alignment = PP_ALIGN.LEFT if j == 0 else PP_ALIGN.CENTER
+            _runs(p, val, size, WHITE if i == 0 else INK, i == 0 or (j == 0 and bold_first_col), False)
+    return tbl
+
+
+# ---------------------------------------------------------------- bibliography
+def read_bib(path: Path) -> dict[str, dict]:
+    src = path.read_text(encoding="utf-8")
+    out = {}
+    for m in re.finditer(r"@(\w+)\s*\{\s*([^,\s]+)\s*,", src):
+        i, depth = m.end(), 1
+        j = i
+        while depth and j < len(src):
+            depth += {"{": 1, "}": -1}.get(src[j], 0)
+            j += 1
+        body = src[i:j - 1]
+        fields, k = {}, 0
+        for fm in re.finditer(r"(\w+)\s*=\s*", body):
+            if fm.start() < k:
+                continue
+            v0 = fm.end()
+            if v0 < len(body) and body[v0] == "{":
+                d, e = 1, v0 + 1
+                while d and e < len(body):
+                    d += {"{": 1, "}": -1}.get(body[e], 0)
+                    e += 1
+                fields[fm.group(1).lower()] = body[v0 + 1:e - 1]
+                k = e
+            else:
+                e = body.find(",", v0)
+                fields[fm.group(1).lower()] = body[v0:e if e >= 0 else None].strip()
+                k = e if e >= 0 else len(body)
+        out[m.group(2)] = fields
+    return out
+
+
+def short_ref(f: dict) -> str:
+    authors = [a.strip() for a in re.split(r"\s+and\s+", f.get("author", "")) if a.strip()]
+    last = lambda a: a.split(",")[0].strip() if "," in a else a.split()[-1]  # noqa: E731
+    who = last(authors[0]) + (" et al." if len(authors) > 2 else f" and {last(authors[1])}" if len(authors) == 2 else "")
+    venue = f.get("journal") or f.get("booktitle") or f.get("howpublished", "")
+    venue = re.sub(r"^Proceedings of (the )?", "", venue)
+    venue = re.sub(r"\s*\(.*?\)\s*$", "", venue) if len(venue) > 60 else venue
+    title = re.sub(r"[{}]", "", f.get("title", ""))
+    return f"{who}, “{title},” {venue}, {f.get('year', '')}."
+
+
+# ---------------------------------------------------------------- data
+def corpus_numbers():
+    chunks = jl(ROOT / "data/index/chunks.jsonl")
+    real = [c for c in chunks if not c.get("injected")]
+    docs = Counter(c["doc_id"] for c in real)
+    return {"papers": len(docs), "passages": len(real),
+            "median_words": int(statistics.median(c["n_words"] for c in real)) if real else 0,
+            "injected": sum(bool(c.get("injected")) for c in chunks)}
+
+
+def testset_numbers():
+    final = jl(ROOT / "data/testset/questions.jsonl")
+    if final:
+        return Counter(q["type"] for q in final), True
+    import yaml
+    t = yaml.safe_load((ROOT / "config.yaml").read_text())["testset_targets"]
+    return {k: t[k] for k in ("single", "multi", "unanswerable", "conflict")}, False
+
+
+def model_names():
+    import yaml
+    return yaml.safe_load((ROOT / "config.yaml").read_text())["models"]
+
+
+# ---------------------------------------------------------------- slides
+def s_title(d: Deck):
+    s = d.slide("Evidence-Aware Answering and Abstention\vfor Reliable Retrieval-Augmented Generation",
+                dark=True, footer=False)
+    t = s.shapes.title
+    t.left, t.top, t.width, t.height = Inches(MX + 0.3), Inches(2.25), Inches(11.8), Inches(2.0)
+    for r in t.text_frame.paragraphs[0].runs:
+        r.font.size = Pt(40)
+    x = MX + 0.3
+    for lbl, col in (("supported", SUP), ("partially supported", PART), ("unsupported", UNSUP),
+                     ("contradicted", CONTRA)):
+        x += chip(s, x, 1.55, lbl, col, size=13) + 0.2
+    text(s, MX + 0.3, 4.45, 11, 0.6,
+         "Check every answer sentence against its evidence, then answer, qualify, abstain or warn",
+         size=20, color="D5DBE1", italic=True)
+    text(s, MX + 0.3, 5.6, 11, 1.1, ("Youssef Abdel Mottaleb",
+                                     "CSCE 5261  ·  The American University in Cairo  ·  15 December 2026"),
+         size=16, color="AEB6BF", space_after=4)
+    notes(s, """Good morning. My project asks a simple question: when a retrieval-augmented system answers,
+    can we check each sentence of the answer against the passages it retrieved, and refuse or qualify the answer
+    when the evidence is not there? The four colored labels are the validator's vocabulary, and they will come back
+    on every slide.""")
+
+
+def s_problem(d: Deck):
+    s = d.slide("RAG still states claims its evidence does not support")
+    cards = [
+        ("1", "Unsupported claims", "Retrieved passages are relevant but insufficient, and the model fills the "
+         "gap from its own memory: a faithfulness error.", "Huang et al. 2025; Zhang and Zhang 2025"),
+        ("2", "Citations that do not support", "A cited passage need not contain the claim that cites it, "
+         "so citations alone do not prove grounding.", "Gao et al. 2023 (ALCE)"),
+        ("3", "Answering when there is no answer", "Models often answer instead of declining when the "
+         "collection holds no answer, and can be misled by false passages.", "Chen et al. 2024 (RGB); Joren et al."),
+    ]
+    cw, gap, y = (W - 2 * MX - 2 * 0.35) / 3, 0.35, 1.65
+    for i, (n, head, body, src) in enumerate(cards):
+        x = MX + i * (cw + gap)
+        box(s, x, y, cw, 3.65)
+        circle(s, x + 0.3, y + 0.3, 0.6, n, fill=[UNSUP, PART, CONTRA][i], size=18)
+        text(s, x + 0.3, y + 1.05, cw - 0.6, 0.75, head, size=19, bold=True, anchor=MSO_ANCHOR.TOP)
+        text(s, x + 0.3, y + 1.85, cw - 0.6, 1.3, body, size=15)
+        text(s, x + 0.3, y + 3.15, cw - 0.6, 0.35, src, size=11, color=MUTED, italic=True)
+    text(s, MX, 5.65, W - 2 * MX, 0.9,
+         [("In high-stakes settings such as clinical records, ", {}),
+          ("a confident unsupported answer is worse than no answer.", {"bold": True})], size=18)
+    notes(s, """Retrieval-augmented generation grounds the model in documents, but three failures remain.
+    First, the passages may be on topic but not contain the answer, and the model fills the gap from memory.
+    Second, citations are not proof: ALCE showed cited passages often do not support the sentence. Third, when the
+    collection has no answer, models tend to answer anyway; RGB calls this negative rejection, and Joren et al.
+    found the same for strong models. In medicine or law, a fluent wrong answer is worse than saying I don't know.""")
+
+
+def s_questions(d: Deck):
+    s = d.slide("We treat RAG as a selective question answerer")
+    box(s, MX, 1.6, 4.6, 4.85)
+    text(s, MX + 0.3, 1.85, 4.0, 0.4, "Two numbers, always together", size=18, bold=True)
+    text(s, MX + 0.3, 2.45, 4.0, 3.9, (
+        [("Coverage", {"bold": True, "color": SUP}), (": share of questions the system answers", {})],
+        [("Risk", {"bold": True, "color": CONTRA}), (": share of shown answers with at least one "
+                                                      "sentence the evidence does not support", {})],
+        [("Abstaining on everything gives zero risk and zero use, so reliability is never judged by "
+          "error rate alone.", {"italic": True, "color": MUTED})],
+        [("Geifman and El-Yaniv 2017; Kamath et al. 2020", {"size": 11, "italic": True, "color": MUTED})]),
+        size=16, space_after=14)
+    rqs = [("RQ1", "Does hybrid retrieval (BM25 + dense) find the gold evidence more often than dense alone?"),
+           ("RQ2", "Do evidence checking and abstention reduce unsupported answers, compared with baseline RAG "
+                   "and with simply prompting the model to abstain?"),
+           ("RQ3", "How well does the system separate answerable questions from unanswerable or conflicting ones?"),
+           ("RQ4", "What does it cost in correctness, coverage and latency?")]
+    x0, y = MX + 5.0, 1.6
+    for i, (k, q) in enumerate(rqs):
+        yy = y + i * 1.22
+        circle(s, x0, yy + 0.05, 0.75, k, size=14)
+        text(s, x0 + 0.95, yy, W - MX - x0 - 0.95, 1.1, q, size=16, anchor=MSO_ANCHOR.MIDDLE)
+    notes(s, """Because the system is allowed to decline, I frame it as selective prediction. Every result reports
+    two numbers together: coverage, how often it answers, and risk, how often a shown answer contains an unsupported
+    sentence. Risk is computed over answered questions on purpose; otherwise refusing everything would look perfect.
+    The four research questions cover retrieval, the effect of the check against a prompt-only baseline, abstention
+    and conflict detection, and the cost.""")
+
+
+def s_related(d: Deck):
+    s = d.slide("Prior work changes the model, scores without acting, or checks only the context")
+    cols = [
+        ("Change the model", "Self-RAG trains reflection tokens; CRAG adds a retrieval evaluator and web search.",
+         "Needs fine-tuning or extra retrieval", MUTED),
+        ("Measure, do not act", "RAGAS, ARES, FActScore and ALCE score faithfulness or citations after the fact.",
+         "The score never changes the answer", MUTED),
+        ("Gate on the context", "Joren et al. 2025 decide from whether the retrieved context is sufficient.",
+         "Does not check what was generated", MUTED),
+    ]
+    cw, gap, y = 2.85, 0.3, 1.65
+    for i, (head, body, lim, _) in enumerate(cols):
+        x = MX + i * (cw + gap)
+        box(s, x, y, cw, 4.6)
+        text(s, x + 0.25, y + 0.3, cw - 0.5, 0.8, head, size=18, bold=True)
+        text(s, x + 0.25, y + 1.15, cw - 0.5, 2.0, body, size=15)
+        text(s, x + 0.25, y + 3.4, cw - 0.5, 1.0, [("Gap: ", {"bold": True}), (lim, {})], size=14, color=CONTRA)
+    x = MX + 3 * (cw + gap)
+    wlast = W - MX - x
+    box(s, x, y, wlast, 4.6, fill=INK)
+    text(s, x + 0.3, y + 0.3, wlast - 0.6, 0.8, "This work", size=18, bold=True, color=WHITE)
+    text(s, x + 0.3, y + 1.15, wlast - 0.6, 3.3, (
+        "Check the generated answer, sentence by sentence, against its passages",
+        "Act on the check: answer, qualify, abstain or warn",
+        "Compare it with a prompt-only abstention control, across the whole risk–coverage curve",
+        "Measure the checker's own error against human labels"), size=14, color=WHITE, space_after=8)
+    notes(s, """Related work falls into three groups. Self-RAG and CRAG change the model or add retrieval steps.
+    RAGAS, ARES, FActScore and ALCE measure faithfulness but do not act on it. Joren et al. gate answers on whether
+    the context is sufficient, before generation. My check is post-hoc on the answer itself, works with any
+    generator, and is compared against the cheapest alternative: just telling the model to abstain. The full
+    comparison table is in the paper.""")
+
+
+def s_pipeline(d: Deck):
+    s = d.slide("The system retrieves, answers with citations, checks, then decides")
+    y, h = 2.2, 1.3
+    steps = [("Question", "", TINT, INK), ("Retrieve", "top-3 passages\ndense or hybrid", TINT, INK),
+             ("Generate", "≤ 4 sentences,\neach cites [P#]", TINT, INK),
+             ("Validate", "label every\nsentence", INK, WHITE), ("Policy", "support score s\nthresholds τ", INK, WHITE)]
+    bw, gap = 1.7, 0.38
+    xs = []
+    for i, (head, sub, fill, col) in enumerate(steps):
+        x = MX + i * (bw + gap)
+        xs.append(x)
+        box(s, x, y, bw, h, fill=fill)
+        text(s, x + 0.15, y + 0.17, bw - 0.3, 0.45, head, size=18, bold=True, color=col, align=PP_ALIGN.CENTER)
+        if sub:
+            text(s, x + 0.1, y + 0.62, bw - 0.2, 0.65, tuple(sub.split("\n")), size=13, color=col,
+                 align=PP_ALIGN.CENTER, space_after=0)
+        if i:
+            arrow(s, x - gap + 0.04, y + h / 2, x - 0.04, y + h / 2)
+    xo = MX + 5 * (bw + gap) - 0.1
+    arrow(s, xo - gap + 0.1, y + h / 2, xo + 0.02, y + h / 2)
+    for i, (lbl, col) in enumerate((("answer", ANSWER), ("qualify", QUALIFY), ("abstain", ABSTAIN),
+                                    ("warn", WARN))):
+        chip(s, xo + 0.1, y - 0.55 + i * 0.6, lbl, col, w=1.35, size=14)
+    text(s, xs[3], y + h + 0.15, 2 * bw + gap, 0.4, "active in configurations B and C only", size=13,
+         color=MUTED, italic=True, align=PP_ALIGN.CENTER)
+    facts = [("Ingestion", "PyMuPDF, column-aware reading order; headers, tables and reference lists removed; "
+              "~220-word chunks with page numbers"),
+             ("Generator", "uses only the passages and ends every sentence with the passage IDs it relies on"),
+             ("Validator", "a separate call; also flags passages that contradict each other on the point asked")]
+    for i, (k, v) in enumerate(facts):
+        text(s, MX, 4.55 + i * 0.62, W - 2 * MX, 0.6, [(k + ": ", {"bold": True}), (v, {})], size=15)
+    notes(s, """Here is the answering path. PDFs are parsed page by page, in column order, and cleaned. The
+    retriever returns three passages, numbered P1 to P3. The generator writes at most four sentences and must cite
+    a passage at the end of each. Then the two dark boxes: a separate validator call labels every sentence, and a
+    policy turns those labels into one of four outcomes. The baseline configurations skip the dark boxes and show
+    the answer directly.""")
+
+
+def s_validator(d: Deck):
+    s = d.slide("Each sentence gets a label; the support score decides the outcome")
+    labels = [("supported", SUP, "every claim is stated in the cited passages"),
+              ("partially supported", PART, "some of the claim is there, some is not"),
+              ("unsupported", UNSUP, "the passages do not say this"),
+              ("contradicted", CONTRA, "the passages say the opposite")]
+    for i, (lbl, col, desc) in enumerate(labels):
+        yy = 1.7 + i * 0.68
+        chip(s, MX, yy, lbl, col, w=2.45, size=14)
+        text(s, MX + 2.65, yy + 0.04, 3.5, 0.5, desc, size=15)
+    boxed_text(s, MX, 4.6, 6.0, 1.55, (
+        [("Support score  ", {"bold": True}), ("s = supported sentences / all sentences", {})],
+        [("If the validator's output cannot be parsed, the answer is shown unchanged (fail-open), so "
+          "checker failures cannot inflate abstention.", {"size": 13, "color": MUTED})]), size=17)
+    # threshold scale
+    x0, x1, yb = 7.3, W - MX, 2.55
+    span = x1 - x0
+    for (a, b, lbl, col) in ((0, 0.5, "abstain", ABSTAIN), (0.5, 0.93, "qualify", QUALIFY),
+                             (0.93, 1.0, "", ANSWER)):
+        box(s, x0 + a * span, yb, (b - a) * span, 0.6, fill=col, radius=0.0, shape=MSO_SHAPE.RECTANGLE)
+        if lbl:
+            text(s, x0 + a * span, yb + 0.12, (b - a) * span, 0.4, lbl, size=15, bold=True, color=WHITE,
+                 align=PP_ALIGN.CENTER)
+    text(s, x0 + 0.86 * span, yb - 0.45, 0.14 * span + 0.2, 0.4, "answer", size=15, bold=True, color=ANSWER,
+         align=PP_ALIGN.RIGHT)
+    for v, lab, al, dx in ((0, "s = 0", PP_ALIGN.LEFT, 0), (0.5, "τ = 0.5", PP_ALIGN.CENTER, -0.6),
+                           (1.0, "τ_high = 1", PP_ALIGN.RIGHT, -1.2)):
+        text(s, x0 + v * span + dx, yb + 0.7, 1.2, 0.35, lab, size=13, color=MUTED, align=al)
+    text(s, x0, 1.7, span, 0.5, "Answer policy", size=18, bold=True)
+    boxed_text(s, x0, 3.8, span, 1.2, [("Conflict flag ", {"bold": True, "color": WARN}),
+                                       ("→ warn: show the answer with a warning that the sources disagree", {})],
+               size=15)
+    text(s, x0, 5.25, span, 0.9, "Qualify keeps only the supported sentences. Thresholds were fixed before "
+         "the experiments; τ is swept for the risk–coverage curve.", size=14, color=MUTED)
+    notes(s, """The validator gives each sentence one of four labels. The support score s is just the fraction of
+    sentences that are fully supported. The policy: if the passages conflict, warn. If every sentence is supported,
+    answer. If at least half are, show only the supported sentences. Below half, abstain. The thresholds were set
+    before any experiment ran. And if the validator returns garbage, we show the answer unchanged, so a broken
+    checker can never make the system look more cautious than it is.""")
+
+
+def s_retrieval(d: Deck):
+    s = d.slide("Hybrid retrieval fuses a lexical and a dense ranking")
+    cards = [("Dense", "bge-small-en-v1.5 bi-encoder; exact FAISS inner-product index on normalised vectors "
+              "(cosine similarity)", "finds paraphrases"),
+             ("BM25", "Lexical scoring with k₁ = 1.5, b = 0.75", "finds exact terms, names and numbers"),
+             ("Fusion (RRF)", "RRF(d) = Σ 1 / (60 + rank_r(d)) over the top 50 of each list; "
+              "no score calibration needed", "Cormack et al. 2009")]
+    cw, y, gap = 3.0, 1.75, 0.55
+    for i, (head, body, foot) in enumerate(cards):
+        x = MX + i * (cw + gap)
+        box(s, x, y, cw, 3.1, fill=INK if i == 2 else TINT)
+        col = WHITE if i == 2 else INK
+        text(s, x + 0.3, y + 0.3, cw - 0.6, 0.5, head, size=19, bold=True, color=col)
+        text(s, x + 0.3, y + 0.95, cw - 0.6, 1.5, body, size=15, color=col)
+        text(s, x + 0.3, y + 2.5, cw - 0.6, 0.4, foot, size=13, italic=True, color="AEB6BF" if i == 2 else MUTED)
+        if i == 1:
+            text(s, x - gap, y + 1.25, gap, 0.6, "+", size=28, bold=True, color=MUTED, align=PP_ALIGN.CENTER)
+        if i == 2:
+            arrow(s, x - gap + 0.06, y + 1.55, x - 0.06, y + 1.55)
+    xr = MX + 3 * (cw + gap)
+    arrow(s, xr - gap + 0.06, y + 1.55, xr - 0.06, y + 1.55)
+    box(s, xr, y + 0.75, W - MX - xr, 1.6, fill=TINT)
+    text(s, xr + 0.15, y + 0.9, W - MX - xr - 0.3, 1.4, ([("Top 3", {"bold": True})], "P1, P2, P3",
+                                                        "to the generator"),
+         size=15, align=PP_ALIGN.CENTER, space_after=2)
+    text(s, MX, 5.3, W - 2 * MX, 1.2,
+         "Configurations A, A′ and B use dense retrieval only; D and C use the hybrid. Recall@k and MRR of the gold "
+         "passages are measured separately (experiment E1).", size=15, color=MUTED)
+    notes(s, """Dense retrieval catches paraphrases but can miss exact names and numbers; BM25 does the opposite.
+    Reciprocal rank fusion merges the two rankings using only ranks, so no score calibration is needed. The top three
+    passages go to the generator. Experiment E1 measures retrieval on its own, before any generation.""")
+
+
+def s_design(d: Deck):
+    s = d.slide("Five configurations separate the effect of retrieval from the effect of checking")
+    gx, gy, cw, ch = MX + 2.2, 2.05, 3.0, 1.55
+    text(s, gx, gy - 0.5, cw, 0.4, "Dense retrieval", size=16, bold=True, align=PP_ALIGN.CENTER)
+    text(s, gx + cw + 0.25, gy - 0.5, cw, 0.4, "Hybrid retrieval", size=16, bold=True, align=PP_ALIGN.CENTER)
+    text(s, MX, gy + 0.55, 2.0, 0.5, "No check", size=16, bold=True)
+    text(s, MX, gy + ch + 0.25 + 0.55, 2.0, 0.5, "Validator + policy", size=16, bold=True)
+    cells = [("A", "baseline RAG", 0, 0), ("D", "hybrid only", 1, 0), ("B", "check only", 0, 1), ("C", "hybrid + check", 1, 1)]
+    for name, sub, cx, cy in cells:
+        x, y = gx + cx * (cw + 0.25), gy + cy * (ch + 0.25)
+        box(s, x, y, cw, ch, fill=CFG_COLORS[name] if name in "BC" else TINT)
+        col = WHITE if name in "BC" else INK
+        text(s, x, y + 0.2, cw, 0.7, name, size=34, bold=True, color=col, align=PP_ALIGN.CENTER)
+        text(s, x, y + 0.95, cw, 0.4, sub, size=14, color=col, align=PP_ALIGN.CENTER)
+    xa = gx + 2 * (cw + 0.25) + 0.35
+    box(s, xa, gy, W - MX - xa, ch, fill=TINT, line=PART)
+    text(s, xa, gy + 0.2, W - MX - xa, 0.7, "A′", size=34, bold=True, color=PART, align=PP_ALIGN.CENTER)
+    text(s, xa + 0.2, gy + 0.95, W - MX - xa - 0.4, 0.5, "dense + prompt-only abstention", size=14,
+         align=PP_ALIGN.CENTER)
+    text(s, xa, gy + ch + 0.25, W - MX - xa, 1.6,
+         "Control: is an instruction (“reply INSUFFICIENT_EVIDENCE”) enough, without a separate check?",
+         size=14, color=MUTED)
+    text(s, MX, 5.75, W - 2 * MX, 0.8,
+         "Same code, prompts, models and questions in all five; paired comparisons use the exact McNemar test.",
+         size=15, color=MUTED)
+    notes(s, """The design is a two-by-two over retrieval and checking, plus one control. A is baseline RAG. B adds
+    the check. D adds hybrid retrieval. C has both. So B versus A isolates the check, D versus A isolates retrieval.
+    A-prime is the important control: the same dense retrieval, but the prompt simply tells the model to say
+    insufficient evidence. If A-prime does as well as B, the separate check is not worth its cost.""")
+
+
+def s_data(d: Deck):
+    s = d.slide("Corpus and a human-verified test set")
+    c = corpus_numbers()
+    stats = [(str(c["papers"]), "open-access papers\non RAG and hallucination"),
+             (str(c["passages"]), "clean passages\n(~220 words each)"),
+             (str(c["median_words"]), "median words\nper passage")]
+    for i, (num, lab) in enumerate(stats):
+        x = MX + i * 2.05
+        text(s, x, 1.6, 1.95, 0.9, num, size=44, bold=True, color=INK)
+        text(s, x, 2.55, 1.95, 0.8, tuple(lab.split("\n")), size=13, color=MUTED, space_after=0)
+    text(s, MX, 3.6, 6.0, 2.8, (
+        [("Drafted by an LLM, verified by hand. ", {"bold": True}),
+         ("Each candidate is accepted, edited or rejected by the author, who sees the evidence passages. "
+          "Only accepted questions are used.", {})],
+        [("Unanswerable ", {"bold": True}), ("candidates are dropped automatically if the drafting model finds an "
+                                             "answer in the top 5 hybrid passages.", {})],
+        [("Conflict ", {"bold": True}), ("questions pair a real passage with a short injected note that states an "
+                                         "incompatible answer (RGB-style); the notes are synthetic and disclosed.", {})]),
+        size=15, space_after=10)
+    counts, final = testset_numbers()
+    types = [("single", "Single-passage"), ("multi", "Multi-passage"), ("unanswerable", "Unanswerable"),
+             ("conflict", "Conflicting evidence")]
+    total = sum(counts.get(t, 0) for t, _ in types)
+    xb, yb, wb = 7.4, 1.65, W - MX - 7.4
+    text(s, xb, yb, wb, 0.4, "Accepted questions" if final else "Test set (targets)", size=18, bold=True)
+    for i, ((t, lab), col) in enumerate(zip(types, (SUP, "1F618D", ABSTAIN, WARN))):
+        yy = yb + 0.65 + i * 0.85
+        n = counts.get(t, 0)
+        text(s, xb, yy, 2.6, 0.4, lab, size=15)
+        bar = (wb - 3.4) * n / max(1, max(counts.values()))
+        box(s, xb + 2.6, yy + 0.02, max(bar, 0.05), 0.36, fill=col, radius=0.15)
+        text(s, xb + 2.7 + bar, yy, 0.7, 0.4, str(n), size=15, bold=True)
+    note = (f"{total} questions after review." if final else
+            f"Targets: {total} questions. [pending] final counts after the human review.")
+    text(s, xb, yb + 4.15, wb, 0.6, note, size=14, color=MUTED if final else PENDING, bold=not final)
+    notes(s, f"""The corpus is {c['papers']} open-access papers about RAG and hallucination: 14 from arXiv and one
+    CC-BY journal article, each checked against its title before download. Extraction gives {c['passages']} clean
+    passages. Questions were drafted by a language model and then checked by me one by one; I could see the evidence
+    while reviewing. There are four types: single-passage, multi-passage, unanswerable, and conflicting evidence,
+    where I inject a short note that contradicts the paper, as in the RGB benchmark.""")
+
+
+def s_models(d: Deck):
+    s = d.slide("Everything runs locally on a laptop CPU, reproducibly")
+    m = model_names()
+    rows = [["Role", "Model", "Why"],
+            ["Generator", "Qwen3-4B-Instruct-2507", "fits the CPU budget"],
+            ["Validator", "Qwen3-4B-Instruct-2507", "separate call, same model"],
+            ["Judge", "Gemma 3 4B", "different family from the system"],
+            ["Question drafter", "Qwen3-8B", "drafts only; humans verify"]]
+    assert m["generator"].startswith("qwen3-4b") and m["judge"].startswith("gemma3-4b"), "config changed"
+    table(s, MX, 1.7, 7.2, rows, [1.9, 2.9, 2.4], size=14, row_h=0.55)
+    facts = [("Hardware", "Intel i7-10850H, 16 GB RAM, no GPU"),
+             ("Serving", "Ollama; 4-bit weights pinned by SHA-256"),
+             ("Determinism", "temperature 0, fixed seed"),
+             ("Logs", "every call cached, so every number can be regenerated")]
+    x = MX + 7.7
+    for i, (k, v) in enumerate(facts):
+        yy = 1.7 + i * 1.08
+        circle(s, x, yy + 0.05, 0.5, str(i + 1), size=14)
+        text(s, x + 0.7, yy, W - MX - x - 0.7, 1.0, ([(k, {"bold": True})], v), size=15, space_after=2)
+    text(s, MX, 5.0, 7.2, 1.4, "A larger model on this CPU (Qwen3-8B, ~10 tokens/s) would have needed about 40 hours "
+         "for the full run; the 4B models are a constraint, stated as a limitation.", size=14, color=MUTED)
+    notes(s, """All models run on my laptop through Ollama, with no GPU. The generator and validator are
+    Qwen3-4B; the judge is Gemma 3 4B, from a different model family, so the system is not grading its own
+    output. Weights are pinned by hash, temperature is zero, and every call is cached, so all results can be
+    regenerated from the logs. The 8B model was too slow for the deadline, which is a limitation I state.""")
+
+
+def s_metrics(d: Deck):
+    s = d.slide("Metrics judge reliability together with coverage")
+    cards = [("Coverage", "|answered| / |all questions|", SUP),
+             ("Accuracy", "correct answers / all answerable questions", "1F618D"),
+             ("Unsupported-answer risk", "answers with any non-supported sentence / answered questions", CONTRA),
+             ("Evidence support", "supported sentences / sentences shown", SUP),
+             ("Abstention quality", "precision, recall, F1 on unanswerable; false-abstention rate on answerable", ABSTAIN),
+             ("AURC", "area under the risk–coverage curve as τ varies (lower is better)", PART)]
+    cw, ch = (W - 2 * MX - 0.6) / 3, 1.45
+    for i, (head, body, col) in enumerate(cards):
+        x, y = MX + (i % 3) * (cw + 0.3), 1.65 + (i // 3) * (ch + 0.3)
+        box(s, x, y, cw, ch)
+        circle(s, x + 0.25, y + 0.28, 0.3, "", fill=col)
+        text(s, x + 0.7, y + 0.22, cw - 0.9, 0.45, head, size=16, bold=True)
+        text(s, x + 0.25, y + 0.75, cw - 0.5, 0.65, body, size=13)
+    text(s, MX, 5.2, W - 2 * MX, 1.3, (
+        [("Statistics: ", {"bold": True}), ("95% bootstrap CIs over questions (10,000 resamples); exact McNemar for "
+                                            "paired configurations; Cohen's κ for validator and judge vs. my labels.", {})],
+        [("The judge ", {"bold": True}), ("labels every shown sentence and grades the answer against the verified "
+                                          "reference; a conflict answer is correct only if it reports the conflict.", {})]),
+        size=14, space_after=8)
+    notes(s, """Six measures. Coverage and risk are the main pair. Risk is over answered questions only. Accuracy
+    is over all answerable questions, so abstaining on a question you could answer costs accuracy. AURC summarises
+    the whole trade-off curve. Every proportion has a bootstrap confidence interval, and configurations are compared
+    on the same questions with McNemar's exact test. Finally, I label a random sample of sentences myself to measure
+    how often the validator and the judge agree with a human.""")
+
+
+def s_e1(d: Deck):
+    s = d.slide("RQ1 · Retrieval: does hybrid find the gold evidence more often?")
+    e1 = js(RES / "e1_retrieval.json")
+    if not e1:
+        pending(s, MX, 1.7, W - 2 * MX, 4.5, "results/e1_retrieval.json",
+                "Recall@k curves (k = 1, 3, 5, 10, 20) for dense, BM25 and hybrid retrieval, with Recall@3 and MRR "
+                "called out, since 3 is the number of passages the generator sees.")
+        notes(s, "[pending] Retrieval results are not available yet.")
+        return
+    o = e1["overall"]
+    ks = [k for k in (1, 3, 5, 10, 20) if f"recall@{k}" in o["vector"]]
+    cd = CategoryChartData()
+    cd.categories = [f"k={k}" for k in ks]
+    modes = (("vector", "Dense", "1F618D"), ("bm25", "BM25", "85929E"), ("hybrid", "Hybrid (RRF)", SUP))
+    for mode, lab, _ in modes:
+        cd.add_series(lab, [round(100 * o[mode][f"recall@{k}"]["mean"], 1) for k in ks])
+    gf = s.shapes.add_chart(XL_CHART_TYPE.LINE_MARKERS, Inches(MX), Inches(1.55), Inches(7.6), Inches(4.9), cd)
+    ch = gf.chart
+    style_chart(ch)
+    ch.has_title = True
+    ch.chart_title.text_frame.text = "Recall@k of gold passages (%)"
+    ch.chart_title.text_frame.paragraphs[0].runs[0].font.size = Pt(14)
+    gridlines(ch.value_axis)
+    ch.value_axis.maximum_scale, ch.value_axis.minimum_scale = 100, 0
+    for ser, (_, _, col) in zip(ch.plots[0].series, modes):
+        ser.format.line.color.rgb = rgb(col)
+        ser.format.line.width = Pt(2.5)
+        ser.marker.style = XL_MARKER_STYLE.CIRCLE
+        ser.marker.format.fill.solid()
+        ser.marker.format.fill.fore_color.rgb = rgb(col)
+        ser.marker.format.line.color.rgb = rgb(col)
+        ser.smooth = False
+    x = MX + 8.0
+    text(s, x, 1.7, W - MX - x, 0.4, f"At k = 3 (what the generator sees), n = {e1['n_questions']}", size=15,
+         bold=True)
+    for i, (mode, lab, col) in enumerate(modes):
+        yy = 2.3 + i * 1.15
+        text(s, x, yy, 2.0, 0.9, pct(o[mode]["recall@3"]), size=36, bold=True, color=col)
+        text(s, x + 2.05, yy + 0.1, W - MX - x - 2.05, 0.9,
+             (lab, f"95% CI {pct_ci(o[mode]['recall@3']).split(' ', 1)[-1]} · MRR {o[mode]['mrr']['mean']:.2f}"),
+             size=13, color=MUTED, space_after=2)
+    notes(s, f"""Recall at 3: dense {pct(o['vector']['recall@3'])}, BM25 {pct(o['bm25']['recall@3'])}, hybrid
+    {pct(o['hybrid']['recall@3'])}, on {e1['n_questions']} questions with gold passages. [Add the paired-test
+    conclusion from results/e1_retrieval.json before presenting.]""")
+
+
+def s_main(d: Deck):
+    s = d.slide("RQ2 · Does checking reduce unsupported answers, and at what coverage?")
+    m = js(RES / "metrics/main.json")
+    if not m:
+        pending(s, MX, 1.7, W - 2 * MX, 4.5, "results/metrics/main.json",
+                "coverage, accuracy on answerable questions and unsupported-answer risk for A, A′, B, D and C side "
+                "by side, with 95% confidence intervals and latency per question.")
+        notes(s, "[pending] End-to-end results are not available yet.")
+        return
+    cfgs = [c for c in ORDER if c in m]
+    cd = CategoryChartData()
+    cd.categories = [CFG_NAMES[c] for c in cfgs]
+    series = (("coverage", "Coverage", "1F618D"), ("accuracy_answerable", "Accuracy (answerable)", SUP),
+              ("risk_unsupported", "Unsupported-answer risk", CONTRA))
+    for key, lab, _ in series:
+        cd.add_series(lab, [round(100 * m[c][key]["mean"], 1) for c in cfgs])
+    gf = s.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(MX), Inches(1.5), Inches(8.2), Inches(5.0), cd)
+    ch = gf.chart
+    style_chart(ch)
+    gridlines(ch.value_axis)
+    ch.value_axis.maximum_scale, ch.value_axis.minimum_scale = 100, 0
+    plot = ch.plots[0]
+    plot.gap_width, plot.overlap = 60, -10
+    plot.has_data_labels = True
+    plot.data_labels.number_format, plot.data_labels.number_format_is_linked = '0"%"', False
+    plot.data_labels.position = XL_LABEL_POSITION.OUTSIDE_END
+    plot.data_labels.font.size = Pt(10)
+    for ser, (_, _, col) in zip(plot.series, series):
+        ser.format.fill.solid()
+        ser.format.fill.fore_color.rgb = rgb(col)
+    rows = [["Config", "Abst. F1", "Latency"]]
+    for c in cfgs:
+        f1 = m[c]["abstention"]["f1"]
+        rows.append([CFG_NAMES[c], "–" if f1 != f1 else f"{f1:.2f}", f"{m[c]['latency_s']['median']:.0f} s"])
+    table(s, MX + 8.6, 1.7, W - 2 * MX - 8.6, rows, [1.2, 1.3, 1.43], size=13, row_h=0.48)
+    text(s, MX + 8.6, 1.7 + 0.48 * len(rows) + 0.2, W - 2 * MX - 8.6, 1.0,
+         "Latency: median per question, retrieval plus all model calls. CIs in the paper (Table III).",
+         size=12, color=MUTED)
+    notes(s, "[Write after reading results/metrics/main.json and paired_tests.json: which differences are "
+             "significant, and what the check costs in coverage and latency.]")
+
+
+def s_rc(d: Deck):
+    s = d.slide("RQ4 · The risk–coverage trade-off")
+    rc = js(RES / "metrics/risk_coverage.json")
+    if not rc:
+        pending(s, MX, 1.7, W - 2 * MX, 4.5, "results/metrics/risk_coverage.json",
+                "risk–coverage curves of B and C as the threshold τ sweeps from 0 to 1, with every configuration's "
+                "operating point and the area under each curve (AURC).")
+        notes(s, "[pending] Risk–coverage results are not available yet.")
+        return
+    cd = XyChartData()
+    cols = []
+    for c in ("B", "C"):
+        if c in rc["curves"]:
+            cur = rc["curves"][c]["unsupported"]
+            ser = cd.add_series(f"{CFG_NAMES[c]} sweep (AURC {cur['aurc']:.3f})")
+            for x, y in zip(cur["coverage"], cur["risk"]):
+                ser.add_data_point(round(100 * x, 2), round(100 * y, 2))
+            cols.append(CFG_COLORS[c])
+    for c, p in rc["operating_points"].items():
+        ser = cd.add_series(f"{CFG_NAMES[c]} (operating point)")
+        ser.add_data_point(round(100 * p["coverage"], 2), round(100 * p["risk_unsupported"], 2))
+        cols.append(CFG_COLORS[c])
+    gf = s.shapes.add_chart(XL_CHART_TYPE.XY_SCATTER_LINES_NO_MARKERS, Inches(MX), Inches(1.5), Inches(8.6),
+                            Inches(5.0), cd)
+    ch = gf.chart
+    style_chart(ch, size=11)
+    gridlines(ch.value_axis)
+    ch.value_axis.minimum_scale, ch.category_axis.minimum_scale = 0, 0
+    ch.category_axis.maximum_scale = 100
+    ch.value_axis.has_title = ch.category_axis.has_title = True
+    ch.value_axis.axis_title.text_frame.text = "Unsupported-answer risk (%)"
+    ch.category_axis.axis_title.text_frame.text = "Coverage (%)"
+    n_curves = sum(c in rc["curves"] for c in ("B", "C"))
+    for i, (ser, col) in enumerate(zip(ch.plots[0].series, cols)):
+        ser.format.line.color.rgb = rgb(col)
+        ser.format.line.width = Pt(2.25)
+        ser.smooth = False
+        if i >= n_curves:
+            ser.format.line.fill.background()
+            ser.marker.style = XL_MARKER_STYLE.CIRCLE
+            ser.marker.size = 10
+            ser.marker.format.fill.solid()
+            ser.marker.format.fill.fore_color.rgb = rgb(col)
+    text(s, MX + 9.0, 1.7, W - 2 * MX - 9.0, 4.5, (
+        [("How to read it: ", {"bold": True}), ("each point is a threshold τ. Moving left, the system answers less "
+                                                "and, if the check works, is wrong less often.", {})],
+        [("Lower and further right is better.", {"bold": True})]), size=15, space_after=12)
+    notes(s, "[Write after reading results/metrics/risk_coverage.json: where B and C sit relative to A and A′, and "
+             "which τ gives the best trade-off.]")
+
+
+def s_e5(d: Deck):
+    s = d.slide("RQ3 · Abstention, conflicts, and how far to trust the checkers")
+    m = js(RES / "metrics/main.json")
+    e5 = js(RES / "metrics/e5_agreement.json")
+    half = (W - 2 * MX - 0.5) / 2
+    if m:
+        rows = [["Config", "Abst. P", "Abst. R", "Conflict recall"]]
+        for c in [c for c in ORDER if c in m]:
+            a = m[c]["abstention"]
+            f = lambda v: "–" if v != v else f"{100 * v:.0f}%"  # noqa: E731
+            rows.append([CFG_NAMES[c], f(a["precision"]), f(a["recall"]), pct(m[c]["conflict"]["recall"])])
+        text(s, MX, 1.6, half, 0.4, "Unanswerable and conflicting questions", size=16, bold=True)
+        table(s, MX, 2.1, half, rows, [1.3, 1.5, 1.5, half - 4.3], size=13, row_h=0.5)
+    else:
+        pending(s, MX, 1.6, half, 4.6, "results/metrics/main.json",
+                "abstention precision and recall on unanswerable questions, and the share of conflict questions "
+                "flagged, per configuration.")
+    x = MX + half + 0.5
+    if e5 and e5.get("n_sentences"):
+        rows = [["vs. my labels", "Accuracy", "Cohen's κ"]]
+        for name in ("validator", "judge"):
+            r = e5[name]
+            rows.append([name.capitalize(), f"{100 * r['accuracy_binary']:.0f}%", f"{r['kappa_binary']:.2f}"])
+        text(s, x, 1.6, half, 0.4, f"Validator and judge vs. my labels (n = {e5['n_sentences']})",
+             size=16, bold=True)
+        table(s, x, 2.1, half, rows, [2.2, 1.6, half - 3.8], size=13, row_h=0.5)
+        text(s, x, 3.9, half, 1.2, "Binary: supported vs. not supported. Four-way agreement is in the paper.",
+             size=12, color=MUTED)
+    else:
+        pending(s, x, 1.6, half, 4.6, "results/metrics/e5_agreement.json",
+                "accuracy and Cohen's κ of the validator and of the judge against my own labels of 70 answer "
+                "sentences.")
+    notes(s, "[Write after the E5 labels and metrics: how well the system declines unanswerable questions and "
+             "flags conflicts, and how much the validator and judge can be trusted.]")
+
+
+def s_limits(d: Deck):
+    s = d.slide("Limitations and threats to validity")
+    items = [("Questions", "Drafted by an LLM and verified by one person: possibly easier than real user "
+              "questions, and no inter-annotator agreement."),
+             ("Conflicts", "Injected notes are cleaner than real disagreements between sources."),
+             ("Judge", "A 4B model; E5 measures its errors but cannot remove them."),
+             ("Memorisation", "Models may know these papers; an answer from memory, not the passages, is correctly "
+              "scored as unsupported."),
+             ("Scale", "Small 4-bit models on a CPU; larger models may hallucinate less and leave less to catch.")]
+    for i, (k, v) in enumerate(items):
+        y = 1.6 + i * 0.98
+        circle(s, MX, y + 0.05, 0.55, str(i + 1), fill=[UNSUP, PART, CONTRA, ABSTAIN, "1F618D"][i], size=15)
+        text(s, MX + 0.8, y, W - 2 * MX - 0.8, 0.9, [(k + ". ", {"bold": True}), (v, {})], size=16,
+             anchor=MSO_ANCHOR.MIDDLE)
+    notes(s, """I want to be upfront about the limits. The questions were drafted by a model and checked by me
+    alone. Conflict notes are synthetic. The judge is itself a small model, which is why I measure its agreement with
+    my own labels. The models may have seen these papers in pre-training. And everything is a 4B model on a laptop,
+    so the size of the effect may differ for larger models.""")
+
+
+def s_conclusion(d: Deck):
+    s = d.slide("Conclusion and future work")
+    half = (W - 2 * MX - 0.5) / 2
+    m = js(RES / "metrics/main.json")
+    box(s, MX, 1.6, half, 4.8)
+    text(s, MX + 0.3, 1.85, half - 0.6, 0.4, "What we found", size=18, bold=True)
+    if m:
+        text(s, MX + 0.3, 2.45, half - 0.6, 3.8, "[Write from the final results.]", size=15, color=PENDING, bold=True)
+    else:
+        text(s, MX + 0.3, 2.45, half - 0.6, 3.8, "[pending] Written from the final results.", size=15,
+             color=PENDING, bold=True)
+    x = MX + half + 0.5
+    text(s, x, 1.85, half, 0.4, "Next steps", size=18, bold=True)
+    fw = ["Larger generators and validators, to see whether the benefit shrinks",
+          "A second annotator for the test set and the E5 labels",
+          "Real-world conflicts instead of injected notes",
+          "An NLI or fine-tuned validator to cut the extra call's latency",
+          "Per-question-type thresholds learned on held-out data"]
+    for i, f in enumerate(fw):
+        y = 2.45 + i * 0.78
+        circle(s, x, y + 0.04, 0.42, str(i + 1), size=13)
+        text(s, x + 0.6, y, half - 0.6, 0.7, f, size=15, anchor=MSO_ANCHOR.MIDDLE)
+    notes(s, "[Summarise the answers to RQ1–RQ4 in one sentence each once the results are in.] Future work: test "
+             "larger models, add a second annotator, use real conflicts, and make the check cheaper.")
+
+
+def s_refs(d: Deck):
+    s = d.slide("Key references")
+    bib = read_bib(ROOT / "paper/refs.bib")
+    keys = ["lewis2020rag", "karpukhin2020dpr", "cormack2009rrf", "chen2024rgb", "asai2024selfrag", "yan2024crag",
+            "gao2023alce", "min2023factscore", "es2024ragas", "saadfalcon2024ares", "joren2025sufficient",
+            "geifman2017selective", "huang2025survey", "zhang2025mitigation"]
+    refs = [f"[{i + 1}] {short_ref(bib[k])}" for i, k in enumerate(keys) if k in bib]
+    half = (W - 2 * MX - 0.4) / 2
+    mid = (len(refs) + 1) // 2
+    text(s, MX, 1.5, half, 5.3, tuple(refs[:mid]), size=11, space_after=6)
+    text(s, MX + half + 0.4, 1.5, half, 5.3, tuple(refs[mid:]), size=11, space_after=6)
+    notes(s, "Full bibliography (35 entries) in the paper.")
+
+
+def s_qa(d: Deck):
+    s = d.slide("Questions?", dark=True, footer=False)
+    s.shapes.title.top = Inches(2.6)
+    for r in s.shapes.title.text_frame.paragraphs[0].runs:
+        r.font.size = Pt(44)
+    text(s, MX, 3.7, 10, 0.6, "Code, prompts, test set and logs are in the project repository",
+         size=16, color="AEB6BF")
+    x = MX
+    for lbl, col in (("answer", ANSWER), ("qualify", QUALIFY), ("abstain", ABSTAIN), ("warn", WARN)):
+        x += chip(s, x, 4.6, lbl, col, w=1.4, size=14) + 0.2
+    notes(s, "Thank you. Happy to take questions.")
+
+
+def main() -> None:
+    d = Deck()
+    for f in (s_title, s_problem, s_questions, s_related, s_pipeline, s_validator, s_retrieval, s_design,
+              s_data, s_models, s_metrics, s_e1, s_main, s_e5, s_rc, s_limits, s_conclusion, s_refs, s_qa):
+        f(d)
+    d.save()
+    print(f"{d.n} slides -> {OUT}")
+
+
+if __name__ == "__main__":
+    main()

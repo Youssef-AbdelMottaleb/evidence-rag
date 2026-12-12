@@ -18,3 +18,4 @@ paper/*.synctex.gz
 /models/
 logs/
 .drafting.lock
+presentation/*.pptx
