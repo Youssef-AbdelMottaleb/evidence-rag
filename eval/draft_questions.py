@@ -182,7 +182,8 @@ def draft_unanswerable(llm, cfg, chunks, n, rng, taken) -> list[dict]:
         obj = ask(llm, cfg, UNANSWERABLE.format(doc=c.doc_id, page=c.page_start, text=c.text))
         if not (obj and obj.get("question")):
             continue
-        hits, _ = suite.search("hybrid", obj["question"], 10)
+        # Top 5 hybrid passages: stricter than the system, which sees only the top 3 (config top_k).
+        hits, _ = suite.search("hybrid", obj["question"], 5)
         passages, _ = format_passages([suite.chunks[h.chunk_id] for h in hits])
         check = ask(llm, cfg, ANSWERABILITY_CHECK.format(question=obj["question"], passages=passages))
         if check is None or check.get("answerable", True):
