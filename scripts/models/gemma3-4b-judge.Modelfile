@@ -1,5 +1,5 @@
 # Judge model: Google Gemma 3 4B instruction-tuned, Q4_K_M GGUF
-# (unsloth/gemma-3-4b-it-GGUF @ 5a3566e7, SHA-256 04a43a22...7d19; see scripts/setup_judge_model.sh).
+# (unsloth/gemma-3-4b-it-GGUF @ 5a3566e7, SHA-256 04a43a22...7d19; see scripts/setup_models.sh).
 # Gemma has no system role: a system message is sent as a user turn, as in Ollama's own gemma3 template.
 FROM ../../models/gemma-3-4b-it-Q4_K_M.gguf
 

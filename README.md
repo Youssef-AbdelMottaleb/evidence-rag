@@ -39,7 +39,8 @@ Then follow the step table in [`RUNBOOK.md`](RUNBOOK.md), from corpus download t
 ## Method details
 
 - **Chunking:** about 220 words (~300 tokens), 40-word overlap, sentence boundaries, page numbers kept; reference lists removed.
-- **Retrieval:** BM25 (k1 = 1.5, b = 0.75); `BAAI/bge-small-en-v1.5` embeddings with exact cosine search; RRF with k = 60 over the top 50 of each list; top 5 passages go to the generator.
+- **Retrieval:** BM25 (k1 = 1.5, b = 0.75); `BAAI/bge-small-en-v1.5` embeddings with exact cosine search; RRF with k = 60 over the top 50 of each list; top 3 passages go to the generator.
+- **Models (local, Ollama, CPU):** generator and validator Qwen3-4B-Instruct-2507; judge Gemma 3 4B (a different family); question drafter qwen3:8b. Weights pinned by SHA-256 in `scripts/setup_models.sh`.
 - **Generation:** cites passages per sentence (`[P2]`); temperature 0.
 - **Validation:** one LLM call; support score *s* = share of sentences labelled *supported*.
 - **Policy:** abstain if *s* < τ (0.5); keep supported sentences only if τ ≤ *s* < 1; answer if *s* = 1; warn if the passages conflict.

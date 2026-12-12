@@ -17,7 +17,7 @@ chunking:
   drop_references: true  # cut text after a final "References"/"Bibliography" heading
 
 retrieval:
-  top_k: 5               # passages given to the generator
+  top_k: 3               # passages given to the generator (3, not 5: CPU prompt processing ~10-20 tok/s)
   candidate_k: 50        # depth of each list before reciprocal rank fusion
   rrf_k: 60              # Cormack et al. (2009) constant
   embed_model: BAAI/bge-small-en-v1.5
@@ -32,10 +32,12 @@ models:
     think: false               # qwen3 "thinking" off: far too slow on CPU; stated in the paper
     seed: 5261
     keep_alive: 30m            # keep the local model loaded between calls
-  generator: qwen3:8b          # local, CPU; final choice after scripts/bench_models.py
-  validator: qwen3:8b
+  # System: Qwen3-4B-Instruct-2507 (non-thinking), imported from a pinned GGUF. qwen3:8b measured
+  # ~250 s per 2.5k-token call on this CPU (12 Dec): ~40 h for the full run, which does not fit.
+  generator: qwen3-4b-instruct-2507
+  validator: qwen3-4b-instruct-2507
   # Judge: a different model family (Google Gemma) from the system (Qwen), local, imported from
-  # a pinned GGUF by scripts/setup_judge_model.sh. Cloud models were not usable: minimax-m2.5 is
+  # a pinned GGUF by scripts/setup_models.sh. Cloud models were not usable: minimax-m2.5 is
   # retired (HTTP 410) and the others need paid credits (HTTP 402); gpt-oss:20b (13 GB) does not
   # fit in 16 GB RAM next to the desktop. E5 human labels measure how far the judge can be trusted.
   judge: gemma3-4b-judge

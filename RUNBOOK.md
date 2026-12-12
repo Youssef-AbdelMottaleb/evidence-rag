@@ -30,8 +30,13 @@ uv pip install --python .venv/bin/python torch --index-url https://download.pyto
 uv pip install --python .venv/bin/python -r requirements.txt
 source .venv/bin/activate
 python -m pytest -q                               # all tests must pass (stub models, no model calls)
+bash scripts/setup_models.sh                      # registers the pinned GGUF models (judge, system)
 ollama list                                       # the models named in config.yaml must be listed
 ```
+
+Long jobs (drafting, full run) go in a systemd user unit so a closed terminal or a restarted agent
+session cannot kill them, e.g.
+`systemd-run --user --unit=erag-run --collect --working-directory=$PWD -p StandardOutput=append:$PWD/logs/run.log systemd-inhibit --what=sleep:idle .venv/bin/python -u -m eval.run --phase system`
 
 Before any timed step (step 0, 3, 5, 8, 10): the laptop must be **on AC power** with the CPU governor
 not in `powersave`, and the browser closed (qwen3:8b needs about 6 GB of free RAM). On battery the CPU
@@ -41,7 +46,7 @@ runs at about 1 GHz and every timing, including the latency reported in the pape
 
 | Step | Command | Check before moving on |
 |---|---|---|
-| 0 Models | `python scripts/bench_models.py --models qwen3:8b` | On AC power. Youssef picks the generator/validator from the projected hours, and the judge/drafter (currently `null`) himself |
+| 0 Models | `python scripts/bench_models.py --models qwen3-4b-instruct-2507` | On AC power. The projected hours must fit before the deadline (qwen3:8b: ~40 h, rejected on 12 Dec) |
 | 1 Corpus | `python scripts/download_corpus.py` | Every line `[OK ]`. On a `MISMATCH`, look up the correct arXiv ID for the expected title; never guess one |
 | 2 Chunks | `python -m src.ingest` | About 700–900 chunks for the 15-paper corpus (763 on 12 Dec). Print 5 random chunks and check they are clean prose: no interleaved columns, reference lists, tables or headers |
 | 3 Draft (part 1) | `python -m eval.draft_questions --types single,multi,conflict` | Candidates are in `data/testset/candidates.jsonl`; conflict notes are in `data/corpus/injected/` |
@@ -51,7 +56,7 @@ runs at about 1 GHz and every timing, including the latency reported in the pape
 | 7 E1 | `python -m eval.retrieval_eval` | `results/e1_retrieval.json` written |
 | 8 Smoke | `python -m eval.run --limit 2 --out results/smoke` | Open 5 records: answers cite `[P#]`, `validation.parse_ok` is true, the judge's labels have the right length, no API errors |
 | 9 Freeze | `git add -A && git commit -m "freeze-v1" && git tag freeze-v1` | Clean working tree |
-| 10 Full run | `python -m eval.run` | 5 files in `results/runs/`, each with one line per question. Re-run the same command to retry failures |
+| 10 Full run | `python -m eval.run --phase system`, then `python -m eval.run --phase judge` | 5 files in `results/runs/`, each with one line per question. Re-run the same command to retry failures |
 | 11 **HUMAN** E5 | `python -m eval.label_support --n 70` | `results/human_labels.jsonl` |
 | 12 Metrics | `python -m eval.metrics` | `results/metrics/*.json`; check `judge_parse_failures` is 0 or near 0 |
 | 13 Hand back | see below | |
@@ -75,6 +80,6 @@ zip -r handback.zip results/runs results/metrics results/e1_retrieval.json resul
 - `src/prompts.py`: every prompt (frozen at `freeze-v1`)
 - `src/components.py`: generator, validator (per-sentence labels, support score s), answer policy
 - `src/pipeline.py`: configurations A, A_prime, B, C, D
-- `src/llm.py`: Anthropic client with a SQLite cache (cached calls replay their original latency)
+- `src/llm.py`: Ollama (and Anthropic) clients with a SQLite cache (cached calls replay their original latency)
 - `eval/`: question drafting, human review, E1 retrieval eval, run harness, judge, metrics, E5 labelling
 - `app/streamlit_app.py`: demo (`streamlit run app/streamlit_app.py`)

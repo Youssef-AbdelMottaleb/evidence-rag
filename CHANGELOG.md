@@ -14,3 +14,8 @@
   starts at the first References heading after one third of the document (missed Self-RAG and
   FActScore before). 1,133 noisy chunks -> 763 clean chunks. Corpus download title-checks URL
   entries on page 1; MDPI URL moved to its file server.
+- 2026-12-12 (pre-freeze): measured qwen3:8b at ~10 prompt tok/s (~250 s per call) on AC power;
+  the full run would take ~40 h. Generator/validator -> Qwen3-4B-Instruct-2507 (pinned GGUF),
+  top_k 5 -> 3. Drafter stays qwen3:8b (overnight). `scripts/setup_models.sh` registers both
+  pinned models. Backend drops the `think` flag for models without a thinking mode.
+  References: `scripts/build_bib.py` builds paper/refs.bib (35 entries) from Crossref/arXiv only.

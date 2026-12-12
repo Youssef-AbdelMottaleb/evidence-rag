@@ -83,3 +83,20 @@ def test_make_llm_selects_ollama(tmp_path):
            "models": {"backend": "ollama", "ollama": {"num_ctx": 8192, "think": False, "seed": 1}}}
     llm = make_llm(cfg)
     assert llm.backend_opts == {"num_ctx": 8192, "think": False, "seed": 1}
+
+
+def test_model_without_thinking_is_retried_without_think(monkeypatch):
+    sent = []
+
+    def urlopen(req, timeout=None):
+        body = json.loads(req.data)
+        sent.append(body)
+        if "think" in body:
+            raise urllib.error.HTTPError(req.full_url, 400, "Bad", {},
+                                         io.BytesIO(b'{"error":"\\"judge\\" does not support thinking"}'))
+        return FakeResp(json.dumps({"message": {"content": "ok"}}).encode())
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+    call = ollama_backend(think=False)
+    assert call(REQ).text == "ok"
+    assert call(REQ).text == "ok"            # remembered: second call goes straight through
+    assert ["think" in b for b in sent] == [True, False, False]

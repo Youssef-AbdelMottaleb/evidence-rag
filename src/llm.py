@@ -130,6 +130,7 @@ def ollama_backend(host: str = "http://localhost:11434", num_ctx: int = 8192, th
     import urllib.request
 
     url = host.rstrip("/") + "/api/chat"
+    no_think: set[str] = set()  # models whose template has no thinking switch (e.g. Gemma)
 
     def call(req: dict) -> LLMResponse:
         options = {"num_predict": req["max_tokens"], "num_ctx": num_ctx}
@@ -141,8 +142,11 @@ def ollama_backend(host: str = "http://localhost:11434", num_ctx: int = 8192, th
                 "messages": [{"role": "system", "content": req["system"]},
                              {"role": "user", "content": req["user"]}],
                 "options": options}
-        data = json.dumps(body).encode()
-        for attempt in range(max_retries + 1):
+        attempt = 0
+        while True:
+            if req["model"] in no_think:
+                body.pop("think", None)
+            data = json.dumps(body).encode()
             t0 = time.perf_counter()
             try:
                 http_req = urllib.request.Request(url, data, {"Content-Type": "application/json"})
@@ -151,6 +155,9 @@ def ollama_backend(host: str = "http://localhost:11434", num_ctx: int = 8192, th
                 break
             except urllib.error.HTTPError as exc:
                 detail = exc.read()[:300].decode(errors="replace")
+                if exc.code == 400 and "think" in detail.lower() and "think" in body:
+                    no_think.add(req["model"])  # the model has no thinking mode: nothing to switch off
+                    continue
                 if exc.code in (400, 401, 403, 404, 410):
                     raise ModelUnavailable(f"Ollama rejected model '{req['model']}' "
                                            f"(HTTP {exc.code}): {detail}") from None
@@ -160,6 +167,7 @@ def ollama_backend(host: str = "http://localhost:11434", num_ctx: int = 8192, th
                 if attempt == max_retries:
                     raise RuntimeError(f"cannot reach Ollama at {host}: {exc}") from None
             time.sleep(min(60, 5 * 2 ** attempt))
+            attempt += 1
         wall = time.perf_counter() - t0
         load_s = out.get("load_duration", 0) / 1e9
         text = _THINK_BLOCK.sub("", out.get("message", {}).get("content", "")).strip()

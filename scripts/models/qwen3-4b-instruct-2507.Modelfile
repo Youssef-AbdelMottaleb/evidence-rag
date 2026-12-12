@@ -1,0 +1,23 @@
+# System model (generator and validator): Qwen3-4B-Instruct-2507, Q4_K_M GGUF, a non-thinking model
+# (unsloth/Qwen3-4B-Instruct-2507-GGUF @ a06e946b, SHA-256 3605803b...e597; see scripts/setup_models.sh).
+# ChatML template as in Ollama's qwen3 models; system messages are rendered once at the top.
+FROM ../../models/Qwen3-4B-Instruct-2507-Q4_K_M.gguf
+
+TEMPLATE """{{- if .System }}<|im_start|>system
+{{ .System }}<|im_end|>
+{{ end }}
+{{- range $i, $_ := .Messages }}
+{{- $last := eq (len (slice $.Messages $i)) 1 }}
+{{- if eq .Role "user" }}<|im_start|>user
+{{ .Content }}<|im_end|>
+{{ else if eq .Role "assistant" }}<|im_start|>assistant
+{{ .Content }}{{ if not $last }}<|im_end|>
+{{ end }}
+{{- end }}
+{{- if and (ne .Role "assistant") $last }}<|im_start|>assistant
+{{ end }}
+{{- end }}"""
+
+PARAMETER stop "<|im_end|>"
+PARAMETER stop "<|im_start|>"
+PARAMETER temperature 0
