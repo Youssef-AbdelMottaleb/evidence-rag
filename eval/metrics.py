@@ -278,9 +278,9 @@ def main() -> None:
     points = {c: {"coverage": m["coverage"]["mean"], "risk_error": m["risk_error"]["mean"],
                   "risk_unsupported": m["risk_unsupported"]["mean"]} for c, m in main_tbl.items()}
 
-    # E5 against the reference annotator (an LLM, blind) and, when they exist, against human labels
-    e5 = {"reference": e5_agreement(cfg, runs, ev, "reference_labels.jsonl"),
-          "human": e5_agreement(cfg, runs, ev, "human_labels.jsonl"),
+    # E5 against the author's labels (reported); the blind LLM reference labels are an extra check
+    e5 = {"human": e5_agreement(cfg, runs, ev, "human_labels.jsonl"),
+          "reference": e5_agreement(cfg, runs, ev, "reference_labels.jsonl"),
           "human_vs_reference": e5_label_agreement(cfg)}
     for name, obj in (("main", main_tbl), ("by_type", by_type), ("paired_tests", paired),
                       ("risk_coverage", {"curves": curves, "operating_points": points}), ("e5_agreement", e5)):

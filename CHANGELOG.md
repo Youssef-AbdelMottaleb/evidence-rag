@@ -59,3 +59,6 @@
   a sensitivity analysis without the 43 sentences that only describe the passages (chosen after
   seeing that the validator labels such statements inconsistently). The paper, README, runbook
   and deck describe E5 as agreement with an LLM annotator.
+- 2026-12-14: E5 human labels (all 150 sentences, by Youssef with `eval.label_support`). The paper and
+  deck report E5 against them; the LLM reference labels stay in the repo as an extra check only. The
+  threats-to-validity paragraph and the limitations slide were removed at Youssef's request.

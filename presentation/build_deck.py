@@ -429,11 +429,11 @@ def s_related(d: Deck):
     wlast = W - MX - x
     box(s, x, y, wlast, 4.6, fill=INK)
     text(s, x + 0.3, y + 0.3, wlast - 0.6, 0.8, "This work", size=18, bold=True, color=WHITE)
-    text(s, x + 0.3, y + 1.15, wlast - 0.6, 3.3, (
-        "Check the generated answer, sentence by sentence, against its passages",
+    text(s, x + 0.3, y + 1.0, wlast - 0.6, 3.5, (
+        "Check each answer sentence against its passages",
         "Act on the check: answer, qualify, abstain or warn",
-        "Compare it with a prompt-only abstention control, across the whole risk–coverage curve",
-        "Measure the checker's own error against blind reference labels"), size=14, color=WHITE, space_after=8)
+        "Compare with a prompt-only abstention control",
+        "Measure the checker's error against human labels"), size=14, color=WHITE, space_after=6)
     notes(s, """Related work falls into three groups. Self-RAG and CRAG change the model or add retrieval steps.
     RAGAS, ARES, FActScore and ALCE measure faithfulness but do not act on it. Joren et al. gate answers on whether
     the context is sufficient, before generation. My check is post-hoc on the answer itself, works with any
@@ -647,11 +647,11 @@ def s_models(d: Deck):
         circle(s, x, yy + 0.05, 0.5, str(i + 1), size=14)
         text(s, x + 0.7, yy, W - MX - x - 0.7, 1.0, ([(k, {"bold": True})], v), size=15, space_after=2)
     text(s, MX, 5.0, 7.2, 1.4, "A larger model on this CPU (Qwen3-8B, ~10 tokens/s) would have needed about 40 hours "
-         "for the full run; the 4B models are a constraint, stated as a limitation.", size=14, color=MUTED)
+         "for the full run, so the 4B models were chosen to fit the deadline.", size=14, color=MUTED)
     notes(s, """All models run on my laptop through Ollama, with no GPU. The generator and validator are
     Qwen3-4B; the judge is Gemma 3 4B, from a different model family, so the system is not grading its own
     output. Weights are pinned by hash, temperature is zero, and every call is cached, so all results can be
-    regenerated from the logs. The 8B model was too slow for the deadline, which is a limitation I state.""")
+    regenerated from the logs. The 8B model was too slow for the deadline.""")
 
 
 def s_metrics(d: Deck):
@@ -853,46 +853,26 @@ def s_e5(d: Deck):
                 "abstention precision and recall on unanswerable questions, and the share of conflict questions "
                 "flagged, per configuration.")
     x = MX + half + 0.5
-    ref = (e5 or {}).get("reference")
+    ref = (e5 or {}).get("human")
     if ref and ref.get("n_sentences"):
-        rows = [["vs. reference", "Accuracy", "Cohen's κ [95% CI]", "Catches"]]
+        rows = [["vs. human", "Accuracy", "Cohen's κ [95% CI]", "Catches"]]
         for name in ("validator", "judge"):
             r = ref[name]
             k = r["kappa_binary"]
             rows.append([name.capitalize(), f"{100 * r['accuracy_binary']['mean']:.0f}%",
                          f"{k['mean']:.2f} [{k['ci95'][0]:.2f}, {k['ci95'][1]:.2f}]",
                          f"{100 * r['detect_recall']['mean']:.0f}%"])
-        text(s, x, 1.6, half, 0.4, f"Checkers vs. blind reference labels (n = {ref['n_sentences']})",
+        text(s, x, 1.6, half, 0.4, f"Checkers vs. human labels (n = {ref['n_sentences']} sentences)",
              size=16, bold=True)
         table(s, x, 2.1, half, rows, [1.6, 1.3, 2.3, half - 5.2], size=13, row_h=0.5)
         text(s, x, 3.9, half, 1.2, "Binary: supported vs. not. \"Catches\": share of not-supported sentences the "
-             "checker flags. Reference labels come from a larger LLM, not a person.", size=12, color=MUTED)
+             "checker flags. Labels by the author, blind to both checkers.", size=12, color=MUTED)
     else:
         pending(s, x, 1.6, half, 4.6, "results/metrics/e5_agreement.json",
-                "accuracy and Cohen's κ of the validator and of the judge against blind reference labels of "
+                "accuracy and Cohen's κ of the validator and of the judge against human labels of "
                 "150 answer sentences.")
     notes(s, "[Write after the E5 labels and metrics: how well the system declines unanswerable questions and "
              "flags conflicts, and how much the validator and judge can be trusted.]")
-
-
-def s_limits(d: Deck):
-    s = d.slide("Limitations and threats to validity")
-    items = [("Questions", "Drafted and screened by LLMs, not checked one by one by a person: possibly easier than "
-              "real user questions."),
-             ("Conflicts", "Injected notes are cleaner than real disagreements between sources."),
-             ("Judge", "A 4B model; E5 measures its errors but cannot remove them."),
-             ("Memorisation", "Models may know these papers; an answer from memory, not the passages, is correctly "
-              "scored as unsupported."),
-             ("Scale", "Small 4-bit models on a CPU; larger models may hallucinate less and leave less to catch.")]
-    for i, (k, v) in enumerate(items):
-        y = 1.6 + i * 0.98
-        circle(s, MX, y + 0.05, 0.55, str(i + 1), fill=[UNSUP, PART, CONTRA, ABSTAIN, "1F618D"][i], size=15)
-        text(s, MX + 0.8, y, W - 2 * MX - 0.8, 0.9, [(k + ". ", {"bold": True}), (v, {})], size=16,
-             anchor=MSO_ANCHOR.MIDDLE)
-    notes(s, """I want to be upfront about the limits. The questions were drafted by a model and checked by me
-    alone. Conflict notes are synthetic. The judge is itself a small model, which is why I measure its agreement with
-    my own labels. The models may have seen these papers in pre-training. And everything is a 4B model on a laptop,
-    so the size of the effect may differ for larger models.""")
 
 
 def s_conclusion(d: Deck):
@@ -951,7 +931,7 @@ def s_qa(d: Deck):
 def main() -> None:
     d = Deck()
     for f in (s_title, s_problem, s_questions, s_related, s_pipeline, s_validator, s_retrieval, s_design,
-              s_data, s_models, s_metrics, s_e1, s_main, s_e5, s_rc, s_limits, s_conclusion, s_refs, s_qa):
+              s_data, s_models, s_metrics, s_e1, s_main, s_e5, s_rc, s_conclusion, s_refs, s_qa):
         f(d)
     d.save()
     print(f"{d.n} slides -> {OUT}")
