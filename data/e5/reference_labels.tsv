@@ -1,0 +1,151 @@
+item	sentence	label	about_passages	reason
+1	1	supported	0	P2: ChatGPT generates events, questions, answers
+1	2	supported	0	P2: prompts make ChatGPT generate event, question, answer
+1	3	supported	0	P2: Nobel Prize example
+1	4	supported	0	P2: filters articles without events
+2	1	partially_supported	0	0-10 prompt belongs to the baseline, not Ragas; grounding part supported
+2	2	unsupported	0	standardization claims not in passages
+2	3	partially_supported	0	"closer alignment stated; ""baseline lacks alignment"" overstated"
+2	4	unsupported	1	more reliable and structured not stated
+3	1	supported	0	P2: 0.132
+3	2	supported	1	P2 compares ARES and RAGAS on both
+4	1	supported	1	absence claim true
+5	1	supported	0	P2/P3: >0.9
+5	2	supported	0	P1/P3: correlation with accurate ranking; >0.9 implies >0.8
+5	3	supported	0	P3: explicitly designed for pairwise comparisons
+5	4	supported	0	P3: popular and widespread in IR
+6	1	supported	0	P2
+6	2	supported	0	P1: >95%, 7.4 and 6.1
+7	1	supported	0	P1
+8	1	supported	1	absence claim true
+9	1	supported	0	P1 states January 2019 (conflict rule)
+9	2	supported	0	P1
+9	3	supported	0	P2/P3: grounding in Wikipedia, factual, interpretable
+10	1	supported	0	P1: zero-shot LMEVAL, True/False probabilities
+10	2	supported	0	"P2: ""in contrast"", source-dependent truth"
+10	3	supported	0	P2
+10	4	partially_supported	0	more realistic and context-sensitive is an added judgement
+11	1	supported	0	P1/P3: Kuhn et al. 2023
+12	1	supported	1	absence claim true
+13	1	supported	0	P2: 11,313
+13	2	supported	1	P2
+13	3	supported	0	P2: zero-shot evaluations
+14	1	supported	0	P2: all margins match
+14	2	partially_supported	0	margins are Self-CRAG's, the sentence attributes them to CRAG
+14	3	supported	0	P3: gains stem from self-correction, not only web search
+14	4	supported	0	P3: outperforms web-search-supplemented models; robustness to retrieval
+15	1	supported	1	absence claim true for these passages
+16	1	supported	1	absence claim true
+16	2	supported	1	true of P1
+16	3	supported	1	true of P2/P3
+16	4	partially_supported	1	credibility evaluation in P1 is another method, not Selfmem
+17	1	contradicted	0	P1: these are the closed models; open are MPT-30B-Instruct and LongChat-13B
+18	1	supported	0	P2
+18	2	supported	1	absence claim true
+19	1	supported	0	P2: 600
+20	1	supported	1	absence claim true
+21	1	supported	0	P2: 70-90%, 2.5 points
+21	2	supported	0	P2: simulate systems separated by small margins
+22	1	supported	0	P1/P3: sampling consistency
+22	2	supported	0	P1/P3: no external database, black-box
+22	3	supported	0	P2/P3: AUC-PR and correlation vs grey-box
+23	1	supported	0	P1: Kuhn et al. 2023
+24	1	supported	1	absence claim true
+25	1	supported	0	P2: DPR, pre-trained neural retriever
+25	2	supported	0	P1/P2: dense representations
+26	1	supported	0	P2
+26	2	partially_supported	0	rather than relying on subjective human judgment not stated
+26	3	supported	0	P2: Retrieve->LM and NP variants
+26	4	partially_supported	0	fine-grained evaluation stated; contrast with earlier approaches not
+27	1	supported	1	absence claim true: no quality filter in these passages
+28	1	supported	1	absence claim true
+28	2	supported	1	follows from the absence
+29	1	supported	0	P1 states BERTScore (conflict rule)
+30	1	partially_supported	0	"P2 excepts SQuAD; ""across datasets"" overgeneralises"
+30	2	supported	0	P1/P3: 995.0 vs 23.7
+30	3	supported	0	P2/P3: slower index build, faster and more accurate retrieval
+30	4	partially_supported	0	reader mechanism stated; improved final QA accuracy not in passages
+31	1	supported	0	P2: about 343
+32	1	supported	1	absence claim true
+32	2	supported	1	true of P1
+32	3	supported	1	true of P2/P3
+33	1	supported	0	P2
+33	2	supported	0	P2
+33	3	supported	0	P2
+33	4	supported	0	P2
+34	1	supported	0	P1/P3
+34	2	supported	0	P1: rectifier estimates errors; 95%
+34	3	supported	0	P2
+35	1	supported	0	P3: 27K test
+36	1	supported	1	absence claim true
+37	1	supported	0	P1 states TensorFlow and PyTorch (conflict rule)
+38	1	supported	0	P2: Dolly and Oasst-pythia
+38	2	supported	0	P1/P3: ~40, 30, 17
+38	3	supported	0	P3: close; 51 vs 17 facts
+39	1	supported	1	absence claim true for these passages
+40	1	supported	1	absence claim true; P3 defines the rate only
+41	1	supported	0	P1 states Li et al. (conflict rule)
+41	2	supported	0	P2: Gekhman et al.
+42	1	supported	0	P1: all training details match
+42	2	supported	1	absence claim true: no reader details for Multi
+43	1	supported	1	absence claim true: LATS not mentioned
+44	1	supported	1	absence claim true
+45	1	unsupported	0	P2/P3 mention LVLM hallucination as future work only; in-depth study with benchmarks attributed to Zhang et al. in P1
+46	1	partially_supported	0	3-5 point loss is the cross-dataset setting; sentence misplaces it
+46	2	supported	0	P1/P2: 995.0 vs 23.7; retrieval speed matters for real time
+46	3	partially_supported	0	reader described; improvement to the reader not stated
+46	4	partially_supported	0	"P3 says ""in some cases""; sentence is unconditional"
+47	1	supported	1	absence claim true: Gao et al. not mentioned
+48	1	supported	1	absence claim true
+49	1	supported	0	P2/P3: 68%
+50	1	partially_supported	0	both reasons are in P2, but as SFT causes, not knowledge-boundary limitations
+50	2	supported	0	P1: Reversal Curse
+51	1	supported	1	absence claim true: Malin et al. not in these passages
+51	2	supported	1	follows from the absence
+52	1	supported	1	absence claim true
+53	1	supported	0	P1/P2: 1.1
+54	1	supported	0	P1/P2
+54	2	supported	0	"P3: the three lowest in the middle; P1 ""often"""
+54	3	supported	0	P1/P3: near-perfect on all lengths
+54	4	contradicted	0	P1: LongChat generates code when the key is at the start, not the middle
+55	1	supported	0	P1/P3
+56	1	supported	1	absence claim true
+56	2	supported	1	true of P1
+56	3	supported	1	true of P2/P3
+56	4	partially_supported	1	credibility evaluation in P1 is another method, not Selfmem
+57	1	supported	0	P2: RA-DIT
+57	2	supported	0	P1 states BERTScore (conflict rule)
+57	3	supported	0	P3: REPLUG
+58	1	partially_supported	0	pre-training knowledge boundary is in P1; inability to reject is an SFT cause in P2
+58	2	supported	0	P3: Reversal Curse
+59	1	supported	1	absence claim true
+59	2	partially_supported	1	backtracking in P3 is a RAG method, not an LVLM mitigation
+59	3	supported	1	true of P1
+59	4	supported	1	true of P2/P3
+60	1	supported	1	absence claim true
+61	1	supported	0	P1
+61	2	supported	0	P1: U-shaped beyond training length
+62	1	supported	0	P2
+62	2	supported	0	P1: 1.9%
+62	3	supported	0	P1
+62	4	supported	0	P1: Flan-T5-XXL similar trend
+63	1	unsupported	0	the listed four abilities are not in the passages (RGB names noise robustness, negative rejection, information integration, counterfactual robustness)
+63	2	partially_supported	0	"required abilities and reliable responses stated; ""these"" refers to the invented list"
+64	1	supported	1	absence claim true
+65	1	supported	0	P1 states 20% (conflict rule)
+65	2	supported	0	P2: 17% with Inst-LLaMA
+65	3	partially_supported	0	different evaluation contexts is speculation; the passages state both figures for the same setting
+66	1	supported	0	P2
+66	2	supported	0	P1: 1.9%
+66	3	supported	0	P1
+66	4	supported	0	P1: Flan-T5-XXL similar trend
+67	1	contradicted	0	83.21 is right, but the random baseline for hallucination detection is 72.96; 27.04 is the factual-sentence baseline
+67	2	supported	0	P2
+68	1	supported	1	P1/P2: Wikipedia preferred to mitigate unreliable information; no figures
+68	2	supported	1	absence claim true
+69	1	supported	0	P1 states 20% (conflict rule)
+69	2	supported	0	P2: 17% with Inst-LLaMA
+69	3	partially_supported	0	different evaluation contexts is speculation; the passages state both figures for the same setting
+70	1	partially_supported	0	margins are Self-CRAG's, the sentence attributes them to CRAG
+70	2	supported	0	P1: all margins match
+70	3	partially_supported	0	no-instruction-tuning explains robustness to the generator, not the gains

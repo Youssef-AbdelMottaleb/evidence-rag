@@ -80,7 +80,7 @@ screened against written acceptance rules; (iii) a controlled comparison of five
 over retrieval (dense, hybrid) and checking (off, on), plus a prompt-only abstention
 control---with paired significance tests; and (iv) a risk--coverage analysis of the
 reliability--coverage trade-off, with the validator's and the judge's own accuracy measured
-against human labels.
+against blind reference labels.
 
 % ======================================================================
 \section{Related Work}
@@ -301,9 +301,11 @@ varies; we report its area (AURC, lower is better)~\cite{geifman2017selective}.
 
 \textbf{Statistics.} Proportions carry 95\% bootstrap confidence intervals over
 questions~\cite{efron1979bootstrap} (10{,}000 resamples). Paired comparisons between configurations
-on the same questions use the exact McNemar test~\cite{mcnemar1947}. Agreement of the validator and
-the judge with the author's labels on a random sample of answer sentences (E5) is reported as
-accuracy and Cohen's $\kappa$~\cite{cohen1960kappa}.
+on the same questions use the exact McNemar test~\cite{mcnemar1947}. For E5, 70 answers of B and C,
+stratified by question type (150 sentences), were labelled blind by a larger LLM (Claude Opus 5.5)
+with the validator's definitions; it saw neither the configuration nor any checker's labels.
+Agreement with these reference labels is reported as accuracy and Cohen's
+$\kappa$~\cite{cohen1960kappa}, with CIs that resample questions.
 
 % ======================================================================
 \section{Results}
@@ -364,7 +366,8 @@ lists were excluded from the corpus.
 \section*{Reproducibility}
 Code, prompts, configuration, the test set, the injected notes and all model logs are available in
 the project repository; the corpus is re-downloaded by a script that checks every title. All
-experiments were run, and the human labels for E5 were assigned, by the author.
+experiments were run by the author. The E5 reference labels were assigned by an LLM, not a person,
+and are released with a reason for each label.
 
 \bibliographystyle{IEEEtran}
 \bibliography{IEEEtranctl,refs}

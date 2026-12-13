@@ -24,7 +24,7 @@ isolate what hybrid retrieval and the validator each contribute:
 - **RQ2**: Do evidence checking and abstention reduce unsupported answers versus baseline RAG and versus a prompt-only instruction? (E2)
 - **RQ3**: How well does the system separate answerable from unanswerable or conflicting questions? (E3)
 - **RQ4**: What do these mechanisms cost in coverage, correctness and latency? (E4: risk–coverage curves, AURC, latency)
-- **Validity**: How accurate are the validator and the judge against human labels? (E5: Cohen's κ)
+- **Validity**: How accurate are the validator and the judge against blind reference labels? (E5: Cohen's κ; reference labels from a larger LLM, `data/e5/reference_labels.tsv`)
 
 ## Quick start
 

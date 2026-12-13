@@ -182,21 +182,31 @@ def e5_items(labels: list[dict], runs: dict[str, list[dict]]) -> tuple[list[dict
             continue
         i = h["sentence_index"]
         items.append({"cluster": h["qid"], "config": h["config"], "type": rec["type"], "human": h["label"],
-                      "validator": v["labels"][i], "judge": j["labels"][i]})
+                      "validator": v["labels"][i], "judge": j["labels"][i],
+                      "about_passages": bool(h.get("about_passages", False))})
     return items, excluded
 
 
-def e5_agreement(cfg: dict, runs: dict[str, list[dict]], ev: dict) -> dict | None:
-    labels = read_jsonl(Path(cfg["paths"]["results_dir"]) / "human_labels.jsonl")
+def e5_agreement(cfg: dict, runs: dict[str, list[dict]], ev: dict,
+                 label_file: str = "human_labels.jsonl") -> dict | None:
+    labels = read_jsonl(Path(cfg["paths"]["results_dir"]) / label_file)
     if not labels:
         return None
     items, excluded = e5_items(labels, runs)
     if not items:
         return None
+    out = _e5_summary(items, excluded, ev)
+    content = [it for it in items if not it["about_passages"]]
+    if len(content) < len(items):
+        out["excluding_statements_about_passages"] = _e5_summary(content, excluded, ev)
+    return out
+
+
+def _e5_summary(items: list[dict], excluded: dict, ev: dict) -> dict:
     human = [it["human"] for it in items]
     out = {"n_sentences": len(items), "n_answers": len({(it["config"], it["cluster"]) for it in items}),
            "excluded": excluded,
-           "human_label_counts": {k: human.count(k) for k in sorted(set(human))},
+           "label_counts": {k: human.count(k) for k in sorted(set(human))},
            "ci_note": "95% bootstrap CIs resample questions (a question sampled under B and C is one cluster)"}
     # cluster bootstrap: sentences of one answer, and the B and C answers to one question, are not independent
     clusters = sorted({it["cluster"] for it in items})
@@ -216,6 +226,18 @@ def e5_agreement(cfg: dict, runs: dict[str, list[dict]], ev: dict) -> dict | Non
                      for k in point}
         out[name]["predicted_label_counts"] = {k: pred.count(k) for k in sorted(set(pred))}
     return out
+
+
+def e5_label_agreement(cfg: dict) -> dict | None:
+    """Agreement between the human and the reference labels on the sentences both labelled."""
+    res = Path(cfg["paths"]["results_dir"])
+    ref = {(r["config"], r["qid"], r["sentence_index"]): r["label"] for r in read_jsonl(res / "reference_labels.jsonl")}
+    hum = {(r["config"], r["qid"], r["sentence_index"]): r["label"] for r in read_jsonl(res / "human_labels.jsonl")}
+    keys = sorted(set(ref) & set(hum))
+    if not keys:
+        return None
+    h, r = [hum[k] for k in keys], [ref[k] for k in keys]
+    return {"n_sentences": len(keys), **_agreement(h, r)}
 
 
 def main() -> None:
@@ -256,7 +278,10 @@ def main() -> None:
     points = {c: {"coverage": m["coverage"]["mean"], "risk_error": m["risk_error"]["mean"],
                   "risk_unsupported": m["risk_unsupported"]["mean"]} for c, m in main_tbl.items()}
 
-    e5 = e5_agreement(cfg, runs, ev)
+    # E5 against the reference annotator (an LLM, blind) and, when they exist, against human labels
+    e5 = {"reference": e5_agreement(cfg, runs, ev, "reference_labels.jsonl"),
+          "human": e5_agreement(cfg, runs, ev, "human_labels.jsonl"),
+          "human_vs_reference": e5_label_agreement(cfg)}
     for name, obj in (("main", main_tbl), ("by_type", by_type), ("paired_tests", paired),
                       ("risk_coverage", {"curves": curves, "operating_points": points}), ("e5_agreement", e5)):
         (out_dir / f"{name}.json").write_text(json.dumps(obj, indent=2))

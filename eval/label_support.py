@@ -26,15 +26,11 @@ from .testset import read_jsonl
 KEYS = {"s": "supported", "p": "partially_supported", "u": "unsupported", "c": "contradicted"}
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--n", type=int, default=70)
-    args = ap.parse_args()
-    cfg = load_config()
+def e5_sample(cfg: dict, n: int) -> list[dict]:
+    """The E5 sample: (question, configuration) answers from the B and C system outputs,
+    stratified by question type with a fixed seed. Shared by the human labelling tool and the
+    reference annotation export, so both label exactly the same sentences."""
     res = Path(cfg["paths"]["results_dir"])
-    out_path = res / "human_labels.jsonl"
-    done = {(r["config"], r["qid"], r["sentence_index"]) for r in read_jsonl(out_path)}
-
     pool = []
     for c in ("B", "C"):
         # system-phase outputs: labelling can start while the judge phase is still running
@@ -48,11 +44,23 @@ def main() -> None:
     for lst in by_type.values():
         rng.shuffle(lst)
     sample, types = [], sorted(by_type)
-    while len(sample) < args.n and any(by_type.values()):
+    while len(sample) < n and any(by_type.values()):
         for t in types:
-            if by_type[t] and len(sample) < args.n:
+            if by_type[t] and len(sample) < n:
                 sample.append(by_type[t].pop())
+    return sample
 
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--n", type=int, default=70)
+    args = ap.parse_args()
+    cfg = load_config()
+    res = Path(cfg["paths"]["results_dir"])
+    out_path = res / "human_labels.jsonl"
+    done = {(r["config"], r["qid"], r["sentence_index"]) for r in read_jsonl(out_path)}
+
+    sample = e5_sample(cfg, args.n)
     n_sent = sum(len(r["generation_sentences"]) for r in sample)
     print(f"{len(sample)} answers, {n_sent} sentences, {len(done)} already labelled; [q] saves and quits, "
           "and the next run resumes where you stopped.")

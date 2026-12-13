@@ -11,7 +11,11 @@ due **Tuesday 15 December 2026**. These experiments produce every number the pap
 2. **Human-only steps stay human.** `eval.label_support` is interactive and must be answered by Youssef
    himself: E5 measures agreement with a human. Never answer its prompts, never pipe input into it,
    never write `human_labels.jsonl` any other way. (Changed 13 Dec at Youssef's request: the question
-   review, step 6, was done as an assistant screening against `logs/review_notes.md`; the paper says so.)
+   review, step 6, was done as an assistant screening against `logs/review_notes.md`; the paper says so.
+   Changed again 13 Dec at Youssef's request: E5 uses reference labels assigned blind by the assistant,
+   `data/e5/reference_labels.tsv` -> `python -m eval.reference_labels` -> `results/reference_labels.jsonl`.
+   They are kept apart from `human_labels.jsonl`, which stays human-only; the paper reports E5 as
+   agreement with an LLM annotator, and with a human too if human labels are ever added.)
 3. **Freeze before the full run.** After the smoke test passes, commit and tag `freeze-v1`. After that,
    `src/prompts.py`, `config.yaml` (models, retrieval, policy, chunking) and the test set do not change.
    If a bug forces a change, fix it, re-run **all** configurations, and note it in `CHANGELOG.md`.
@@ -58,7 +62,7 @@ runs at about 1 GHz and every timing, including the latency reported in the pape
 | 8 Smoke | `python -m eval.run --limit 2 --out results/smoke` | Open 5 records: answers cite `[P#]`, `validation.parse_ok` is true, the judge's labels have the right length, no API errors |
 | 9 Freeze | `git add -A && git commit -m "freeze-v1" && git tag freeze-v1` | Clean working tree |
 | 10 Full run | `python -m eval.run --phase system`, then `python -m eval.run --phase judge` | 5 files in `results/runs/`, each with one line per question. Re-run the same command to retry failures |
-| 11 **HUMAN** E5 | `python -m eval.label_support --n 70` | `results/human_labels.jsonl` |
+| 11 E5 | `python -m eval.reference_labels` (optional, human: `python -m eval.label_support --n 70`) | `results/reference_labels.jsonl`; `results/human_labels.jsonl` if labelled |
 | 12 Metrics | `python -m eval.metrics` | `results/metrics/*.json`; check `judge_parse_failures` is 0 or near 0 |
 | 12b Paper tables | `python paper/make_tables.py` | `paper/generated/*.tex` and `paper/figures/*.pdf`; the paper reads numbers only from these |
 | 13 Hand back | see below | |
@@ -71,7 +75,7 @@ Zip these and give the archive to Youssef (the cache and PDFs stay out):
 pip freeze > results/pip_freeze.txt
 git rev-parse HEAD > results/git_commit.txt
 zip -r handback.zip results/runs results/metrics results/e1_retrieval.json results/e1_per_question.jsonl \
-    results/human_labels.jsonl results/pip_freeze.txt results/git_commit.txt \
+    results/human_labels.jsonl results/reference_labels.jsonl data/e5 results/pip_freeze.txt results/git_commit.txt \
     data/testset data/index/chunks.jsonl data/index/meta.json data/corpus/manifest.csv data/corpus/injected config.yaml
 ```
 

@@ -48,3 +48,14 @@
   questions, because sentences of one answer, and the B and C answers to one question, are not
   independent. The labelling tool now prints the label definitions given to the validator and
   the judge, so that E5 measures judgement, not a difference in definitions.
+- 2026-12-13: E5 reference labels, at Youssef's request, instead of waiting for human labels.
+  The assistant labelled the 150 sentences of the E5 sample blind (question, passages and
+  sentences only; no configuration, no validator or judge labels), with the validator's
+  definitions and two rules fixed before the first label (a sentence stated by one passage is
+  supported even if another disagrees; "the passages do not contain X" is supported if true).
+  `data/e5/reference_labels.tsv` holds every label with its reason; `eval.reference_labels`
+  writes `results/reference_labels.jsonl`. `human_labels.jsonl` stays human-only. Metrics now
+  report E5 against the reference labels, against human labels if any, and between the two, plus
+  a sensitivity analysis without the 43 sentences that only describe the passages (chosen after
+  seeing that the validator labels such statements inconsistently). The paper, README, runbook
+  and deck describe E5 as agreement with an LLM annotator.

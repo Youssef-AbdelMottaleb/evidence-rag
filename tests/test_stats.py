@@ -68,3 +68,23 @@ def test_e5_excludes_fallback_labels_and_reports_cluster_cis(tmp_path):
     assert out["validator"]["detect_recall"]["mean"] == 2 / 3
     lo, hi = out["validator"]["accuracy_binary"]["ci95"]
     assert lo <= 0.8 <= hi
+
+
+def test_reference_labels_map_items_to_sample_and_reject_gaps():
+    import pytest
+
+    from eval.reference_labels import build
+    sample = [{"config": "B", "qid": "q1", "generation_sentences": ["a.", "b."]},
+              {"config": "C", "qid": "q2", "generation_sentences": ["c."]}]
+    rows = [{"item": "1", "sentence": "1", "label": "supported", "reason": ""},
+            {"item": "1", "sentence": "2", "label": "unsupported", "reason": "x"},
+            {"item": "2", "sentence": "1", "label": "contradicted", "reason": "y"}]
+    out = build(sample, rows)
+    assert [(o["config"], o["qid"], o["sentence_index"], o["label"]) for o in out] == [
+        ("B", "q1", 0, "supported"), ("B", "q1", 1, "unsupported"), ("C", "q2", 0, "contradicted")]
+    with pytest.raises(ValueError):
+        build(sample, rows[:2])                                   # a sentence left unlabelled
+    with pytest.raises(ValueError):
+        build(sample, rows + [rows[0]])                           # labelled twice
+    with pytest.raises(ValueError):
+        build(sample, [dict(rows[0], label="maybe")] + rows[1:])  # unknown label

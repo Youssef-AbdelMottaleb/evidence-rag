@@ -433,7 +433,7 @@ def s_related(d: Deck):
         "Check the generated answer, sentence by sentence, against its passages",
         "Act on the check: answer, qualify, abstain or warn",
         "Compare it with a prompt-only abstention control, across the whole risk–coverage curve",
-        "Measure the checker's own error against human labels"), size=14, color=WHITE, space_after=8)
+        "Measure the checker's own error against blind reference labels"), size=14, color=WHITE, space_after=8)
     notes(s, """Related work falls into three groups. Self-RAG and CRAG change the model or add retrieval steps.
     RAGAS, ARES, FActScore and ALCE measure faithfulness but do not act on it. Joren et al. gate answers on whether
     the context is sufficient, before generation. My check is post-hoc on the answer itself, works with any
@@ -853,20 +853,24 @@ def s_e5(d: Deck):
                 "abstention precision and recall on unanswerable questions, and the share of conflict questions "
                 "flagged, per configuration.")
     x = MX + half + 0.5
-    if e5 and e5.get("n_sentences"):
-        rows = [["vs. my labels", "Accuracy", "Cohen's κ"]]
+    ref = (e5 or {}).get("reference")
+    if ref and ref.get("n_sentences"):
+        rows = [["vs. reference", "Accuracy", "Cohen's κ [95% CI]", "Catches"]]
         for name in ("validator", "judge"):
-            r = e5[name]
-            rows.append([name.capitalize(), f"{100 * r['accuracy_binary']:.0f}%", f"{r['kappa_binary']:.2f}"])
-        text(s, x, 1.6, half, 0.4, f"Validator and judge vs. my labels (n = {e5['n_sentences']})",
+            r = ref[name]
+            k = r["kappa_binary"]
+            rows.append([name.capitalize(), f"{100 * r['accuracy_binary']['mean']:.0f}%",
+                         f"{k['mean']:.2f} [{k['ci95'][0]:.2f}, {k['ci95'][1]:.2f}]",
+                         f"{100 * r['detect_recall']['mean']:.0f}%"])
+        text(s, x, 1.6, half, 0.4, f"Checkers vs. blind reference labels (n = {ref['n_sentences']})",
              size=16, bold=True)
-        table(s, x, 2.1, half, rows, [2.2, 1.6, half - 3.8], size=13, row_h=0.5)
-        text(s, x, 3.9, half, 1.2, "Binary: supported vs. not supported. Four-way agreement is in the paper.",
-             size=12, color=MUTED)
+        table(s, x, 2.1, half, rows, [1.6, 1.3, 2.3, half - 5.2], size=13, row_h=0.5)
+        text(s, x, 3.9, half, 1.2, "Binary: supported vs. not. \"Catches\": share of not-supported sentences the "
+             "checker flags. Reference labels come from a larger LLM, not a person.", size=12, color=MUTED)
     else:
         pending(s, x, 1.6, half, 4.6, "results/metrics/e5_agreement.json",
-                "accuracy and Cohen's κ of the validator and of the judge against my own labels of 70 answer "
-                "sentences.")
+                "accuracy and Cohen's κ of the validator and of the judge against blind reference labels of "
+                "150 answer sentences.")
     notes(s, "[Write after the E5 labels and metrics: how well the system declines unanswerable questions and "
              "flags conflicts, and how much the validator and judge can be trusted.]")
 
