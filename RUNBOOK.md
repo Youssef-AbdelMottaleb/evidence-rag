@@ -17,8 +17,8 @@ due **Tuesday 15 December 2026**. These experiments produce every number the pap
    They are kept apart from `human_labels.jsonl`, which stays human-only. 14 Dec: Youssef labelled all
    150 sentences himself with `eval.label_support`; the paper and deck report E5 against his labels only.
    The reference labels stay in the repo as an extra check, `human_vs_reference` in `e5_agreement.json`.
-   Also 14 Dec, at Youssef's request: seven of his labels were corrected after a consistency check he
-   approved; each changed row keeps `original_label` and a `revision` note, and the paper says so.)
+   Seven assistant corrections made on 14 Dec were reverted the same day so that every label is
+   Youssef's own; he may change any label himself. The assistant never edits this file.)
 3. **Freeze before the full run.** After the smoke test passes, commit and tag `freeze-v1`. After that,
    `src/prompts.py`, `config.yaml` (models, retrieval, policy, chunking) and the test set do not change.
    If a bug forces a change, fix it, re-run **all** configurations, and note it in `CHANGELOG.md`.

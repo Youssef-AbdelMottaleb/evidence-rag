@@ -65,3 +65,5 @@
 - 2026-12-14: seven E5 human labels corrected after a consistency check approved by Youssef (two
   identical sentences labelled differently, two true statements about the passages, a misread
   baseline, two Self-CRAG margins given to CRAG). Changed rows keep `original_label`; the paper says so.
+- 2026-12-14: the seven corrections were reverted; every E5 label in `human_labels.jsonl` is again
+  Youssef's own. The paper states that the E5 labels were assigned by hand by the author.
