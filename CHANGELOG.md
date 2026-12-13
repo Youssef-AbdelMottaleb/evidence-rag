@@ -30,3 +30,9 @@
   candidate (`--suggestions`, default `logs/review_notes.md`; `''` hides it), and `[u]` accepts the
   suggested replacement text. The reviewer still decides every candidate; records accepted with `[u]`
   carry `notes: "suggested edit applied"`, so the export can count them.
+- 2026-12-13 (pre-freeze): the question review (step 6) was changed at the author's request. Instead
+  of a person deciding each candidate, the candidates were screened by an LLM assistant against the
+  written rules in the pre-review. 92 of 163 kept (49 single, 13 multi, 18 conflict, 12 unanswerable;
+  73 with rewritten wording). single-038 was dropped because it shares its passage with the
+  conflict-028 note. The paper, README, deck and RUNBOOK rule 2 now describe this; E5 labels stay
+  with the author.

@@ -585,7 +585,7 @@ def s_design(d: Deck):
 
 
 def s_data(d: Deck):
-    s = d.slide("Corpus and a human-verified test set")
+    s = d.slide("Corpus and a rule-screened test set")
     c = corpus_numbers()
     stats = [(str(c["papers"]), "open-access papers\non RAG and hallucination"),
              (str(c["passages"]), "clean passages\n(~220 words each)"),
@@ -595,8 +595,8 @@ def s_data(d: Deck):
         text(s, x, 1.6, 1.95, 0.9, num, size=44, bold=True, color=INK)
         text(s, x, 2.55, 1.95, 0.8, tuple(lab.split("\n")), size=13, color=MUTED, space_after=0)
     text(s, MX, 3.6, 6.0, 2.8, (
-        [("Drafted by an LLM, verified by hand. ", {"bold": True}),
-         ("Each candidate is accepted, edited or rejected by the author, who sees the evidence passages. "
+        [("Drafted by an LLM, screened by rules. ", {"bold": True}),
+         ("A second LLM checks each candidate against its evidence passages and accepts, edits or rejects it. "
           "Only accepted questions are used.", {})],
         [("Unanswerable ", {"bold": True}), ("candidates are dropped automatically if the drafting model finds an "
                                              "answer in the top 5 hybrid passages.", {})],
@@ -621,8 +621,9 @@ def s_data(d: Deck):
     text(s, xb, yb + 4.15, wb, 0.6, note, size=14, color=MUTED if final else PENDING, bold=not final)
     notes(s, f"""The corpus is {c['papers']} open-access papers about RAG and hallucination: 14 from arXiv and one
     CC-BY journal article, each checked against its title before download. Extraction gives {c['passages']} clean
-    passages. Questions were drafted by a language model and then checked by me one by one; I could see the evidence
-    while reviewing. There are four types: single-passage, multi-passage, unanswerable, and conflicting evidence,
+    passages. Questions were drafted by a language model and then screened against their evidence by a second,
+    larger model under written rules: standalone wording, answer fully in the evidence, both passages needed
+    for multi-passage, a real contradiction for conflict. All decisions are released. There are four types: single-passage, multi-passage, unanswerable, and conflicting evidence,
     where I inject a short note that contradicts the paper, as in the RGB benchmark.""")
 
 
@@ -633,7 +634,7 @@ def s_models(d: Deck):
             ["Generator", "Qwen3-4B-Instruct-2507", "fits the CPU budget"],
             ["Validator", "Qwen3-4B-Instruct-2507", "separate call, same model"],
             ["Judge", "Gemma 3 4B", "different family from the system"],
-            ["Question drafter", "Qwen3-8B", "drafts only; humans verify"]]
+            ["Question drafter", "Qwen3-8B", "drafts only; screened by rules"]]
     assert m["generator"].startswith("qwen3-4b") and m["judge"].startswith("gemma3-4b"), "config changed"
     table(s, MX, 1.7, 7.2, rows, [1.9, 2.9, 2.4], size=14, row_h=0.55)
     facts = [("Hardware", "Intel i7-10850H, 16 GB RAM, no GPU"),
@@ -858,8 +859,8 @@ def s_e5(d: Deck):
 
 def s_limits(d: Deck):
     s = d.slide("Limitations and threats to validity")
-    items = [("Questions", "Drafted by an LLM and verified by one person: possibly easier than real user "
-              "questions, and no inter-annotator agreement."),
+    items = [("Questions", "Drafted and screened by LLMs, not checked one by one by a person: possibly easier than "
+              "real user questions."),
              ("Conflicts", "Injected notes are cleaner than real disagreements between sources."),
              ("Judge", "A 4B model; E5 measures its errors but cannot remove them."),
              ("Memorisation", "Models may know these papers; an answer from memory, not the passages, is correctly "

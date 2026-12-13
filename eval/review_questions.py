@@ -1,4 +1,4 @@
-"""Human verification of drafted questions (the step that makes the test set "manually verified").
+"""Review of drafted questions: accept, edit or reject each candidate against its evidence.
 
     python -m eval.review_questions                 # review all pending candidates
     python -m eval.review_questions --type unanswerable

@@ -37,7 +37,7 @@ contain the claim, or answer when the collection holds no answer at all. We stud
 evidence check: a validator labels every sentence of a generated answer as supported, partially
 supported, unsupported or contradicted by the retrieved passages, and an answer policy uses the
 resulting support score to answer, keep only supported sentences, abstain, or warn about
-conflicting evidence. On a corpus of 15 research papers and a human-verified test set of
+conflicting evidence. On a corpus of 15 research papers and a rule-screened test set of
 answerable, multi-passage, unanswerable and conflicting-evidence questions, we compare five
 configurations in a controlled design that separates the effect of hybrid (BM25 + dense) retrieval
 from the effect of the check, and that includes a prompt-only abstention control. \txt{abstract_results}
@@ -74,8 +74,8 @@ We address four research questions:
 \item \textbf{RQ4} What do these mechanisms cost in correctness, coverage and latency?
 \end{itemize}
 Our contributions are: (i) an open RAG pipeline with a sentence-level post-hoc validator and a
-threshold-based answer policy; (ii) a human-verified test set over four question types with gold
-evidence passages; (iii) a controlled comparison of five configurations---a $2\times2$ design
+threshold-based answer policy; (ii) a test set over four question types with gold evidence passages,
+screened against written acceptance rules; (iii) a controlled comparison of five configurations---a $2\times2$ design
 over retrieval (dense, hybrid) and checking (off, on), plus a prompt-only abstention
 control---with paired significance tests; and (iv) a risk--coverage analysis of the
 reliability--coverage trade-off, with the validator's and the judge's own accuracy measured
@@ -235,9 +235,13 @@ answer is shown unchanged (fail-open), so validator failures cannot inflate abst
 \textbf{Corpus.} Fifteen open-access papers on RAG, retrieval and hallucination (14 from arXiv, one
 CC-BY journal article), each identifier checked against its title before download; \gen{corpus_stats}
 
-\textbf{Test set.} Candidate questions were drafted by an LLM from sampled passages and then
-accepted, edited or rejected one by one by the author, who saw the evidence passages; only accepted
-questions are used. Single-passage questions are answered by one passage; multi-passage questions
+\textbf{Test set.} Candidate questions were drafted by an LLM from sampled passages. Each
+candidate was then screened against its evidence passages by a second, larger LLM (Claude Opus 5.5)
+under written rules: the question names its source and stands on its own, the answer is fully stated
+in the evidence (not in a table or figure), a multi-passage question needs both passages, a conflict
+note states the altered answer as fact, and no two questions test the same fact. Unclear wording was
+rewritten; 92 of 163 candidates were kept, and every decision and its reason are released.
+Only accepted questions are used. Single-passage questions are answered by one passage; multi-passage questions
 need two passages from different sections or papers; unanswerable questions are on-topic but not
 answered by the collection (a candidate was dropped automatically if the drafting model found an
 answer in the top five hybrid passages); conflicting-evidence questions pair a real passage with a
@@ -247,7 +251,7 @@ Table~\ref{tab:data} gives the counts.
 
 \begin{table}[t]
 \centering
-\caption{Test set after human review.}
+\caption{Test set after screening.}
 \label{tab:data}
 \gen{testset_table}
 \end{table}
@@ -278,7 +282,7 @@ Qwen3-8B. Every call is cached, so all reported numbers can be regenerated from 
 \textbf{Metrics.} Let $Q$ be the questions, $Q_a$ the answerable ones (single and multi), $Q_u$ the
 unanswerable ones, and $S$ the questions the system answered (did not abstain). The judge labels
 every shown sentence with the same four labels as the validator and grades the answer against the
-human-verified reference. Then
+reference answer. Then
 \begin{align}
 \mathrm{Coverage}&=\frac{|S|}{|Q|},\qquad
 \mathrm{Acc}=\frac{|\{q\in Q_a\cap S:\ \text{correct}(q)\}|}{|Q_a|},\\
@@ -339,9 +343,9 @@ of all configurations. Lower and further right is better.}
 \section{Discussion and Limitations}
 \txt{discussion}
 
-\textbf{Threats to validity.} The test set was drafted by an LLM and verified by one person, so its
-questions may be easier for LLMs than natural user questions, and verification without a second
-annotator gives no inter-annotator agreement. Conflict questions use synthetic notes, which are
+\textbf{Threats to validity.} The test set was drafted and screened by LLMs, not checked question by
+question by a person, so its questions may be easier for LLMs than natural user questions, and
+some flawed questions may remain; the screening decisions are released so they can be audited. Conflict questions use synthetic notes, which are
 cleaner than real disagreements. The judge is a 4B model; E5 measures, but cannot remove, its
 errors. The papers in the corpus may be known to the models from pre-training: an answer drawn
 from memory and not from the passages is then correctly scored as unsupported, which is the
@@ -356,7 +360,7 @@ lists were excluded from the corpus.
 \section*{Reproducibility}
 Code, prompts, configuration, the test set, the injected notes and all model logs are available in
 the project repository; the corpus is re-downloaded by a script that checks every title. All
-experiments were run, and all questions and human labels were verified, by the author.
+experiments were run, and the human labels for E5 were assigned, by the author.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}

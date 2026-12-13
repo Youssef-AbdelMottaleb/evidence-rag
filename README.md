@@ -44,12 +44,13 @@ Then follow the step table in [`RUNBOOK.md`](RUNBOOK.md), from corpus download t
 - **Generation:** cites passages per sentence (`[P2]`); temperature 0.
 - **Validation:** one LLM call; support score *s* = share of sentences labelled *supported*.
 - **Policy:** abstain if *s* < τ (0.5); keep supported sentences only if τ ≤ *s* < 1; answer if *s* = 1; warn if the passages conflict.
-- **Evaluation:** a separate, larger judge model labels the sentences shown to the user and grades correctness against human-verified reference answers. Bootstrap 95% CIs, exact McNemar tests on paired outcomes, risk–coverage curves with AURC.
+- **Evaluation:** a separate, larger judge model labels the sentences shown to the user and grades correctness against the reference answers. Bootstrap 95% CIs, exact McNemar tests on paired outcomes, risk–coverage curves with AURC.
 
 ## Test set
 
 LLM-drafted candidates over four question types (single-passage, multi-passage, unanswerable,
-conflicting), each accepted, edited or rejected by a human (`eval/review_questions.py`). The
+conflicting), each screened against its evidence under written rules and accepted, edited or
+rejected (`eval/review_questions.py`; decisions and reasons are kept in each record's `notes`). The
 conflict subset uses short **synthetic counterfactual notes** (`data/corpus/injected/`) that
 contradict one fact in a real paper. They exist only to test conflict handling, live only in the
 local index, and must never be presented as statements about the real papers.
