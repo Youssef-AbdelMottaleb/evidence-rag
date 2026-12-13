@@ -1,5 +1,5 @@
 % Evidence-aware RAG: CSCE 5261 research article (IEEE conference format, <= 6 pages).
-% Compile: latexmk -pdf main.tex   (or upload the paper/ folder to Overleaf)
+% Compile: tectonic main.tex, or latexmk -pdf main.tex (or upload the paper/ folder to Overleaf)
 % Every number in the results comes from paper/generated/*.tex, written by
 % paper/make_tables.py from results/metrics/*.json and results/e1_retrieval.json.
 \documentclass[conference]{IEEEtran}
@@ -15,12 +15,13 @@
 \usepackage{cite}
 
 % Results are generated; before the experiments finish, a visible marker is printed instead.
-\newcommand{\gen}[1]{\IfFileExists{generated/#1.tex}{\input{generated/#1.tex}}{\textbf{\color{red}[pending: #1]}}}
+\newcommand{\gen}[1]{\IfFileExists{generated/#1.tex}{\input{generated/#1.tex}}{\textbf{\color{red}[pending: \detokenize{#1}]}}}
 % Narrative written from the actual results lives in sections/; same pending marker until then.
-\newcommand{\txt}[1]{\IfFileExists{sections/#1.tex}{\input{sections/#1.tex}}{\textbf{\color{red}[pending: #1]}}}
+\newcommand{\txt}[1]{\IfFileExists{sections/#1.tex}{\input{sections/#1.tex}}{\textbf{\color{red}[pending: \detokenize{#1}]}}}
 \IfFileExists{generated/macros.tex}{\input{generated/macros.tex}}{}
 
 \begin{document}
+\bstctlcite{IEEEexample:BSTcontrol}
 
 \title{Evidence-Aware Answering and Abstention for Reliable Retrieval-Augmented Generation}
 
@@ -222,11 +223,11 @@ s=\frac{1}{m}\sum_{i=1}^{m}\mathbb{1}[\ell_i=\text{supported}].
 \pi(q)=\begin{cases}
 \text{warn} & \text{passages conflict},\\
 \text{answer} & s\ge\tau_{\mathrm{high}},\\
-\text{qualify (supported sentences only)} & \tau\le s<\tau_{\mathrm{high}},\\
+\text{qualify} & \tau\le s<\tau_{\mathrm{high}},\\
 \text{abstain} & s<\tau.
 \end{cases}
 \end{equation}
-We use $\tau{=}0.5$ and $\tau_{\mathrm{high}}{=}1$, fixed before the experiments, and sweep $\tau$
+A qualified answer shows only the supported sentences, under a notice. We use $\tau{=}0.5$ and $\tau_{\mathrm{high}}{=}1$, fixed before the experiments, and sweep $\tau$
 in the risk--coverage analysis. If the validator output cannot be parsed after one retry, the
 answer is shown unchanged (fail-open), so validator failures cannot inflate abstention.
 
@@ -366,6 +367,6 @@ the project repository; the corpus is re-downloaded by a script that checks ever
 experiments were run, and the human labels for E5 were assigned, by the author.
 
 \bibliographystyle{IEEEtran}
-\bibliography{refs}
+\bibliography{IEEEtranctl,refs}
 
 \end{document}

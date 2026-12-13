@@ -88,7 +88,9 @@ def arxiv_bib(key: str, ident: str) -> tuple[str, str]:
     if entry is None or entry.find(f"{ATOM}title") is None:
         raise RuntimeError("no arXiv entry")
     title = re.sub(r"\s+", " ", entry.find(f"{ATOM}title").text).strip()
-    authors = " and ".join(a.find(f"{ATOM}name").text for a in entry.findall(f"{ATOM}author"))
+    names = [a.find(f"{ATOM}name").text.strip() for a in entry.findall(f"{ATOM}author")]
+    # an organisation ("Gemma Team") is braced so BibTeX does not read it as a first and last name
+    authors = " and ".join("{" + n + "}" if n.endswith(" Team") else n for n in names)
     year = entry.find(f"{ATOM}published").text[:4]
     bib = (f"@misc{{{key},\n  title = {{{title}}},\n  author = {{{authors}}},\n  year = {{{year}}},\n"
            f"  eprint = {{{ident}}},\n  archivePrefix = {{arXiv}},\n"
