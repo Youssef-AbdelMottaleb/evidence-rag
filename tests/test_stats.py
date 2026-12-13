@@ -1,3 +1,4 @@
+import json
 import math
 
 from eval.retrieval_eval import per_question_scores
@@ -35,3 +36,35 @@ def test_risk_coverage_handles_ties_and_aurc():
 def test_retrieval_scores():
     s = per_question_scores(["a", "b", "c", "d"], {"b", "z"})
     assert s["recall@1"] == 0 and s["recall@3"] == 0.5 and s["all@20"] == 0 and s["mrr"] == 0.5
+
+
+def _e5_rec(config, qid, val_labels, judge_labels, judge_ok=True, missing=0):
+    return {"config": config, "qid": qid, "type": "single",
+            "validation": {"parse_ok": True, "labels": val_labels},
+            "judge_raw": {"parse_ok": judge_ok, "labels": judge_labels, "n_missing_labels": missing}}
+
+
+def test_e5_excludes_fallback_labels_and_reports_cluster_cis(tmp_path):
+    from eval.metrics import e5_agreement, e5_items
+    S, U = "supported", "unsupported"
+    runs = {"B": [_e5_rec("B", "q1", [S, U], [S, U]),
+                  _e5_rec("B", "q2", [S, S], [U, U], judge_ok=False),      # judge fallback: excluded
+                  _e5_rec("B", "q3", [S, U], [S, U], missing=1)],          # judge skipped a sentence: excluded
+            "C": [_e5_rec("C", "q1", [S, S], [S, U]),
+                  _e5_rec("C", "q4", [U], [U])]}
+    labels = [{"config": c, "qid": q, "sentence_index": i, "label": lab} for c, q, i, lab in
+              [("B", "q1", 0, S), ("B", "q1", 1, U), ("B", "q2", 0, S), ("B", "q3", 0, S),
+               ("C", "q1", 0, S), ("C", "q1", 1, U), ("C", "q4", 0, U), ("C", "q9", 0, S)]]
+    items, excluded = e5_items(labels, runs)
+    assert len(items) == 5
+    assert excluded == {"no_record": 1, "validator_unparsed": 0, "judge_unparsed_or_incomplete": 2}
+    assert {it["cluster"] for it in items} == {"q1", "q4"}
+
+    (tmp_path / "human_labels.jsonl").write_text("\n".join(json.dumps(x) for x in labels))
+    out = e5_agreement({"paths": {"results_dir": str(tmp_path)}}, runs, {"seed": 1, "bootstrap_samples": 200})
+    assert out["n_sentences"] == 5 and out["n_answers"] == 3
+    assert out["judge"]["accuracy_binary"]["mean"] == 1.0
+    assert out["validator"]["accuracy_binary"]["mean"] == 0.8          # misses C/q1 sentence 2
+    assert out["validator"]["detect_recall"]["mean"] == 2 / 3
+    lo, hi = out["validator"]["accuracy_binary"]["ci95"]
+    assert lo <= 0.8 <= hi

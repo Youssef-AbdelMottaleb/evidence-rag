@@ -40,3 +40,11 @@
   paper ("In Gao et al.'s survey, ..."). That let a system side with the named paper, so there was no
   real conflict to detect. They now name only their subject (wording only; answers, passages and
   notes unchanged). Re-exported and E1 re-run (R@3: dense 47.5, BM25 80.6, hybrid 66.9).
+- 2026-12-13: E5 analysis fixed before any human label was recorded (analysis code only; no
+  frozen file and no model output changed). Validator and judge are now compared on the same
+  sentences, and a sentence is excluded (and counted) when either checker returned a fallback
+  instead of a label: the pipeline fills an unparseable or skipped judge label with
+  "unsupported", which is not a judgement. Agreement now carries 95% bootstrap CIs that resample
+  questions, because sentences of one answer, and the B and C answers to one question, are not
+  independent. The labelling tool now prints the label definitions given to the validator and
+  the judge, so that E5 measures judgement, not a difference in definitions.

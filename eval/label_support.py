@@ -19,6 +19,7 @@ import textwrap
 from pathlib import Path
 
 from src.config import load_config
+from src.prompts import SUPPORT_DEFINITIONS
 
 from .testset import read_jsonl
 
@@ -52,6 +53,12 @@ def main() -> None:
             if by_type[t] and len(sample) < args.n:
                 sample.append(by_type[t].pop())
 
+    n_sent = sum(len(r["generation_sentences"]) for r in sample)
+    print(f"{len(sample)} answers, {n_sent} sentences, {len(done)} already labelled; [q] saves and quits, "
+          "and the next run resumes where you stopped.")
+    # the same definitions the validator and the judge are given, so that E5 measures judgement,
+    # not a difference in definitions
+    print("\n" + SUPPORT_DEFINITIONS + "\nUse only the passages shown, not what you know about the papers.")
     with open(out_path, "a", encoding="utf-8") as fh:
         for k, r in enumerate(sample, start=1):
             todo = [i for i in range(len(r["generation_sentences"])) if (r["config"], r["qid"], i) not in done]

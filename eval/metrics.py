@@ -144,37 +144,77 @@ def summarise(rows: list[dict], ev: dict) -> dict:
     }
 
 
-def e5_agreement(cfg: dict, runs: dict[str, list[dict]]) -> dict | None:
-    path = Path(cfg["paths"]["results_dir"]) / "human_labels.jsonl"
-    labels = read_jsonl(path)
-    if not labels:
-        return None
+def _agreement(human: list[str], pred: list[str]) -> dict:
+    """Agreement of one checker with the human labels. Binary view: supported vs not supported
+    (partially_supported, unsupported, contradicted), the same split as the strict risk metric.
+    Detection treats "not supported" as the positive class: what the checker must catch."""
+    nan = float("nan")
+    hb = [x != "supported" for x in human]
+    pb = [x != "supported" for x in pred]
+    tp = sum(a and b for a, b in zip(hb, pb))
+    return {"accuracy_4way": float(np.mean([a == b for a, b in zip(human, pred)])),
+            "kappa_4way": cohen_kappa(human, pred),
+            "accuracy_binary": float(np.mean([a == b for a, b in zip(hb, pb)])),
+            "kappa_binary": cohen_kappa(hb, pb),
+            "detect_precision": tp / sum(pb) if sum(pb) else nan,
+            "detect_recall": tp / sum(hb) if sum(hb) else nan}
+
+
+def e5_items(labels: list[dict], runs: dict[str, list[dict]]) -> tuple[list[dict], dict]:
+    """Join human labels with the validator's and the judge's labels for the same raw sentence.
+    A sentence is kept only if BOTH checkers returned a real label for it, so that the two are
+    compared on the same sentences and neither is scored on a fallback: an unparseable output, or
+    a sentence the judge skipped, is filled with "unsupported" by the pipeline, which is not a
+    judgement. Exclusions are counted and reported."""
     index = {(r["config"], r["qid"]): r for rs in runs.values() for r in rs}
-    human, val, jud = [], [], []
+    items, excluded = [], {"no_record": 0, "validator_unparsed": 0, "judge_unparsed_or_incomplete": 0}
     for h in labels:
         rec = index.get((h["config"], h["qid"]))
-        if rec is None or not rec.get("validation") or not rec["validation"].get("parse_ok"):
+        if rec is None:
+            excluded["no_record"] += 1
+            continue
+        v, j = rec.get("validation") or {}, rec.get("judge_raw") or {}
+        if not v.get("parse_ok"):
+            excluded["validator_unparsed"] += 1
+            continue
+        if not j.get("parse_ok") or j.get("n_missing_labels", 0) or len(j.get("labels", [])) <= h["sentence_index"]:
+            excluded["judge_unparsed_or_incomplete"] += 1
             continue
         i = h["sentence_index"]
-        human.append(h["label"])
-        val.append(rec["validation"]["labels"][i])
-        jud.append(rec["judge_raw"]["labels"][i])
-    if not human:
+        items.append({"cluster": h["qid"], "config": h["config"], "type": rec["type"], "human": h["label"],
+                      "validator": v["labels"][i], "judge": j["labels"][i]})
+    return items, excluded
+
+
+def e5_agreement(cfg: dict, runs: dict[str, list[dict]], ev: dict) -> dict | None:
+    labels = read_jsonl(Path(cfg["paths"]["results_dir"]) / "human_labels.jsonl")
+    if not labels:
         return None
-    binar = lambda xs: ["supported" if x == "supported" else "not_supported" for x in xs]  # noqa: E731
-
-    def detect(pred: list[str]) -> dict:  # positive class = "not supported" (what the checker must catch)
-        hp, pp = [x != "supported" for x in human], [x != "supported" for x in pred]
-        tp = sum(a and b for a, b in zip(hp, pp))
-        return {"precision": tp / max(1, sum(pp)), "recall": tp / max(1, sum(hp))}
-
-    out = {"n_sentences": len(human), "human_label_counts": {k: human.count(k) for k in set(human)}}
-    for name, pred in (("validator", val), ("judge", jud)):
-        out[name] = {"accuracy_4way": float(np.mean([a == b for a, b in zip(human, pred)])),
-                     "kappa_4way": cohen_kappa(human, pred),
-                     "accuracy_binary": float(np.mean([a == b for a, b in zip(binar(human), binar(pred))])),
-                     "kappa_binary": cohen_kappa(binar(human), binar(pred)),
-                     "unsupported_detection": detect(pred)}
+    items, excluded = e5_items(labels, runs)
+    if not items:
+        return None
+    human = [it["human"] for it in items]
+    out = {"n_sentences": len(items), "n_answers": len({(it["config"], it["cluster"]) for it in items}),
+           "excluded": excluded,
+           "human_label_counts": {k: human.count(k) for k in sorted(set(human))},
+           "ci_note": "95% bootstrap CIs resample questions (a question sampled under B and C is one cluster)"}
+    # cluster bootstrap: sentences of one answer, and the B and C answers to one question, are not independent
+    clusters = sorted({it["cluster"] for it in items})
+    by_cluster = {c: [it for it in items if it["cluster"] == c] for c in clusters}
+    rng = np.random.default_rng(ev["seed"])
+    draws = rng.integers(0, len(clusters), size=(ev["bootstrap_samples"], len(clusters)))
+    for name in ("validator", "judge"):
+        pred = [it[name] for it in items]
+        point = _agreement(human, pred)
+        boot = {k: [] for k in point}
+        for row in draws:
+            sample = [it for ci in row for it in by_cluster[clusters[ci]]]
+            for k, val in _agreement([it["human"] for it in sample], [it[name] for it in sample]).items():
+                boot[k].append(val)
+        out[name] = {k: {"mean": point[k], "ci95": [float(np.nanquantile(boot[k], 0.025)),
+                                                    float(np.nanquantile(boot[k], 0.975))]}
+                     for k in point}
+        out[name]["predicted_label_counts"] = {k: pred.count(k) for k in sorted(set(pred))}
     return out
 
 
@@ -216,7 +256,7 @@ def main() -> None:
     points = {c: {"coverage": m["coverage"]["mean"], "risk_error": m["risk_error"]["mean"],
                   "risk_unsupported": m["risk_unsupported"]["mean"]} for c, m in main_tbl.items()}
 
-    e5 = e5_agreement(cfg, runs)
+    e5 = e5_agreement(cfg, runs, ev)
     for name, obj in (("main", main_tbl), ("by_type", by_type), ("paired_tests", paired),
                       ("risk_coverage", {"curves": curves, "operating_points": points}), ("e5_agreement", e5)):
         (out_dir / f"{name}.json").write_text(json.dumps(obj, indent=2))
