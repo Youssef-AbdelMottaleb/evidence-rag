@@ -19,3 +19,4 @@ paper/*.synctex.gz
 logs/
 .drafting.lock
 presentation/*.pptx
+.review.lock

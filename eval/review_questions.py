@@ -19,7 +19,7 @@ from pathlib import Path
 from src.config import load_config
 from src.ingest import load_chunks
 
-from .draft_questions import drafting_lock
+from .draft_questions import drafting_lock, review_lock
 from .testset import read_jsonl, write_jsonl
 
 W = 100
@@ -59,61 +59,66 @@ def main() -> None:
         print(progress(rows, targets))
         return
 
-    chunks = {c.chunk_id: c for c in load_chunks(Path(cfg["paths"]["index_dir"]) / "chunks.jsonl")}
-    suite = None
-    if not args.no_retrieval and any(r["type"] == "unanswerable" and r["status"] == "pending" for r in rows):
-        from src.retrieve import load_suite
-        suite = load_suite(cfg)
+    rlock = review_lock(cfg)
+    rlock.touch()
+    try:
+        chunks = {c.chunk_id: c for c in load_chunks(Path(cfg["paths"]["index_dir"]) / "chunks.jsonl")}
+        suite = None
+        if not args.no_retrieval and any(r["type"] == "unanswerable" and r["status"] == "pending" for r in rows):
+            from src.retrieve import load_suite
+            suite = load_suite(cfg)
 
-    todo = [i for i, r in enumerate(rows) if r["status"] == "pending" and (args.type in (None, r["type"]))]
-    for n, i in enumerate(todo, start=1):
-        r = rows[i]
-        print("\n" + "=" * W)
-        print(f"[{n}/{len(todo)}] {r['qid']}  ({r['type']})   flags: {', '.join(r.get('draft_flags', [])) or 'none'}")
-        print(progress(rows, targets))
-        print("QUESTION:")
-        show(r["question"])
-        if r["type"] != "unanswerable":
-            print("ANSWER:")
-            show(r["gold_answer"])
-        if r["type"] == "conflict":
-            print(f"ALTERED ANSWER in injected note {r['conflict_doc']}:")
-            show(r.get("altered_answer", ""))
-        for cid in r["gold_chunk_ids"]:
-            c = chunks.get(cid)
-            print(f"EVIDENCE {cid}:" + ("" if c else "  (not in index yet: re-run src.ingest)"))
-            if c:
-                show(c.text)
-        if r["type"] == "unanswerable":
-            show("Why unanswerable (drafter): " + r.get("why_unanswerable", ""))
-            if suite:
-                hits, _ = suite.search("hybrid", r["question"], 3)
-                for h in hits:
-                    print(f"TOP-{h.rank} {h.chunk_id}:")
-                    show(suite.chunks[h.chunk_id].text[:700])
-        while True:
-            key = input("[a]ccept [e]dit [r]eject [s]kip [q]uit > ").strip().lower()
-            if key in {"a", "e", "r", "s", "q"}:
+        todo = [i for i, r in enumerate(rows) if r["status"] == "pending" and (args.type in (None, r["type"]))]
+        for n, i in enumerate(todo, start=1):
+            r = rows[i]
+            print("\n" + "=" * W)
+            print(f"[{n}/{len(todo)}] {r['qid']}  ({r['type']})   flags: {', '.join(r.get('draft_flags', [])) or 'none'}")
+            print(progress(rows, targets))
+            print("QUESTION:")
+            show(r["question"])
+            if r["type"] != "unanswerable":
+                print("ANSWER:")
+                show(r["gold_answer"])
+            if r["type"] == "conflict":
+                print(f"ALTERED ANSWER in injected note {r['conflict_doc']}:")
+                show(r.get("altered_answer", ""))
+            for cid in r["gold_chunk_ids"]:
+                c = chunks.get(cid)
+                print(f"EVIDENCE {cid}:" + ("" if c else "  (not in index yet: re-run src.ingest)"))
+                if c:
+                    show(c.text)
+            if r["type"] == "unanswerable":
+                show("Why unanswerable (drafter): " + r.get("why_unanswerable", ""))
+                if suite:
+                    hits, _ = suite.search("hybrid", r["question"], 3)
+                    for h in hits:
+                        print(f"TOP-{h.rank} {h.chunk_id}:")
+                        show(suite.chunks[h.chunk_id].text[:700])
+            while True:
+                key = input("[a]ccept [e]dit [r]eject [s]kip [q]uit > ").strip().lower()
+                if key in {"a", "e", "r", "s", "q"}:
+                    break
+            if key == "q":
                 break
-        if key == "q":
-            break
-        if key == "s":
-            continue
-        if key == "e":
-            q = input("New question (Enter keeps): ").strip()
-            a = input("New answer (Enter keeps): ").strip() if r["type"] != "unanswerable" else ""
-            note = input("Note (optional): ").strip()
-            if q:
-                r["question"] = q
-            if a:
-                r["gold_answer"] = a
-            r["edited"] = bool(q or a)
-            r["notes"] = note
-            key = "a"
-        r["status"] = "accepted" if key == "a" else "rejected"
-        write_jsonl(rows, path)
-    print("\n" + progress(rows, targets))
-    print("When done: python -m eval.review_questions --export")
+            if key == "s":
+                continue
+            if key == "e":
+                q = input("New question (Enter keeps): ").strip()
+                a = input("New answer (Enter keeps): ").strip() if r["type"] != "unanswerable" else ""
+                note = input("Note (optional): ").strip()
+                if q:
+                    r["question"] = q
+                if a:
+                    r["gold_answer"] = a
+                r["edited"] = bool(q or a)
+                r["notes"] = note
+                key = "a"
+            r["status"] = "accepted" if key == "a" else "rejected"
+            write_jsonl(rows, path)
+        print("\n" + progress(rows, targets))
+        print("When done: python -m eval.review_questions --export")
+    finally:
+        rlock.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

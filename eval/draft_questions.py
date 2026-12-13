@@ -190,6 +190,7 @@ def draft_unanswerable(llm, cfg, chunks, n, rng, taken) -> list[dict]:
             continue  # the automatic check found (possible) evidence: drop it
         out.append({"type": "unanswerable", "question": obj["question"], "gold_answer": "",
                     "gold_chunk_ids": [], "why_unanswerable": obj.get("why_unanswerable", ""),
+                    "source_chunk_id": c.chunk_id,
                     "draft_flags": []})
     return out
 
@@ -201,30 +202,57 @@ def drafting_lock(cfg: dict) -> Path:
     return Path(cfg["paths"]["candidates"]).with_name(".drafting.lock")
 
 
+def review_lock(cfg: dict) -> Path:
+    """Marker that eval.review_questions is open; it rewrites candidates.jsonl after every key, so
+    `--merge` refuses to run while this file exists."""
+    return Path(cfg["paths"]["candidates"]).with_name(".review.lock")
+
+
+def merge(cfg: dict, extra: Path) -> None:
+    """Append drafts written with --out to candidates.jsonl (qids were already made unique)."""
+    if review_lock(cfg).exists():
+        raise SystemExit(f"The question review is open ({review_lock(cfg)} exists). Quit it with q, then merge. "
+                         "If no review is running, delete the lock file.")
+    main_rows = read_jsonl(cfg["paths"]["candidates"])
+    have = {r["qid"] for r in main_rows}
+    new = [r for r in read_jsonl(extra) if r["qid"] not in have]
+    write_jsonl(main_rows + new, cfg["paths"]["candidates"])
+    print(f"merged {len(new)} candidates from {extra} -> {cfg['paths']['candidates']}")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--types", default="single,multi,conflict")
+    ap.add_argument("--n", type=int, default=None, help="passages to sample per type (default: target x oversample)")
+    ap.add_argument("--out", type=Path, default=None,
+                    help="write new drafts to this file instead of candidates.jsonl, so a review can run meanwhile")
+    ap.add_argument("--merge", type=Path, default=None, help="append a file written with --out to candidates.jsonl")
     args = ap.parse_args()
     cfg = load_config()
+    if args.merge:
+        return merge(cfg, args.merge)
+    if args.out:
+        return draft(cfg, args.types, args.n, args.out)
     lock = drafting_lock(cfg)
     lock.parent.mkdir(parents=True, exist_ok=True)
     lock.touch()
     try:
-        draft(cfg, args.types)
+        draft(cfg, args.types, args.n)
     finally:
         lock.unlink(missing_ok=True)
 
 
-def draft(cfg: dict, types: str) -> None:
+def draft(cfg: dict, types: str, n_override: int | None = None, out: Path | None = None) -> None:
     chunks = load_chunks(Path(cfg["paths"]["index_dir"]) / "chunks.jsonl")
     llm = make_llm(cfg)
-    existing = read_jsonl(cfg["paths"]["candidates"])
-    taken = {cid for r in existing for cid in r.get("gold_chunk_ids", [])}
+    previous = read_jsonl(out) if out else []  # earlier --out drafts count for qids and sampling
+    existing = read_jsonl(cfg["paths"]["candidates"]) + previous
+    taken = {cid for r in existing for cid in r.get("gold_chunk_ids", []) + [r.get("source_chunk_id")] if cid}
     rng = random.Random(cfg["eval"]["seed"] + len(existing))
     targets, over = cfg["testset_targets"], cfg["testset_targets"]["oversample"]
     new: list[dict] = []
     for t in [t.strip() for t in types.split(",") if t.strip()]:
-        n = int(round(targets[t] * over))
+        n = n_override or int(round(targets[t] * over))
         if t == "single":
             new += draft_single(llm, cfg, chunks, n, rng, taken)
         elif t == "multi":
@@ -242,6 +270,10 @@ def draft(cfg: dict, types: str) -> None:
         counters[r["type"]] += 1
         r.update({"qid": f"{r['type']}-{counters[r['type']]:03d}", "status": "pending", "edited": False,
                   "notes": "", "drafted_by": cfg["models"]["drafter"]})
+    if out:
+        write_jsonl(previous + new, out)
+        print(f"{len(new)} new candidates -> {out}; merge after the review: --merge {out}")
+        return
     write_jsonl(existing + new, cfg["paths"]["candidates"])
     print(f"{len(new)} new candidates -> {cfg['paths']['candidates']}")
     if any(r["type"] == "conflict" for r in new):
