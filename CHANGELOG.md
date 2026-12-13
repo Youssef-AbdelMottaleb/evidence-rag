@@ -62,3 +62,6 @@
 - 2026-12-14: E5 human labels (all 150 sentences, by Youssef with `eval.label_support`). The paper and
   deck report E5 against them; the LLM reference labels stay in the repo as an extra check only. The
   threats-to-validity paragraph and the limitations slide were removed at Youssef's request.
+- 2026-12-14: seven E5 human labels corrected after a consistency check approved by Youssef (two
+  identical sentences labelled differently, two true statements about the passages, a misread
+  baseline, two Self-CRAG margins given to CRAG). Changed rows keep `original_label`; the paper says so.
