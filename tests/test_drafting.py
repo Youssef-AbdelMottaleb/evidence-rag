@@ -43,3 +43,34 @@ def test_drafting_paths(tmp_path, tiny_corpus):
 def test_quote_found_is_whitespace_and_case_insensitive():
     assert quote_found("BM25  is LEXICAL", "Intro. bm25 is lexical, and fast.")
     assert not quote_found("", "anything")
+
+
+def test_note_must_state_the_altered_answer_and_not_the_original():
+    from eval.draft_questions import note_contradicts
+    gold, alt = "A Kendall's tau greater than 0.9", "A Kendall's tau greater than 0.8"
+    assert note_contradicts("ARES treats a Kendall's tau above 0.8 as successful.", gold, alt)
+    # restates the original value: no conflict
+    assert not note_contradicts("A Kendall's tau above 0.9 is considered successful.", gold, alt)
+    # hedges with both values: not a clean contradiction
+    assert not note_contradicts("It is 0.9, though some argue 0.8 suffices.", gold, alt)
+    # altered answer identical to the gold answer
+    assert not note_contradicts("anything", gold, gold)
+
+
+def test_only_accepted_conflict_notes_are_indexed(tmp_path):
+    import json
+    from src.ingest import accepted_conflict_docs, ingest_corpus
+    inj = tmp_path / "injected"
+    inj.mkdir()
+    words = " ".join(["word"] * 80) + "."
+    for k in ("conflict_001", "conflict_002"):
+        (inj / f"{k}.txt").write_text(f"Note {k}. {words}\n")
+    ts = tmp_path / "questions.jsonl"
+    assert accepted_conflict_docs(ts) is None  # not exported yet: keep every note
+    ts.write_text(json.dumps({"type": "conflict", "conflict_doc": "conflict_002"}) + "\n"
+                  + json.dumps({"type": "single"}) + "\n")
+    keep = accepted_conflict_docs(ts)
+    assert keep == {"conflict_002"}
+    cfg = {"target_words": 220, "overlap_words": 40, "min_words": 20}
+    docs = {c.doc_id for c in ingest_corpus(tmp_path / "nopdfs", inj, cfg, keep)}
+    assert docs == {"conflict_002"}

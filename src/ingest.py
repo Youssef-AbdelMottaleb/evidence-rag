@@ -187,13 +187,15 @@ def ingest_text(txt_path: Path, chunk_cfg: dict) -> list[Chunk]:
 
 
 def ingest_corpus(corpus_dir: str | Path, injected_dir: str | Path | None,
-                  chunk_cfg: dict) -> list[Chunk]:
+                  chunk_cfg: dict, keep_injected: set[str] | None = None) -> list[Chunk]:
+    """keep_injected: if given, only these injected notes (by file stem) are indexed."""
     chunks: list[Chunk] = []
     for pdf in sorted(Path(corpus_dir).glob("*.pdf")):
         chunks.extend(ingest_pdf(pdf, chunk_cfg))
     if injected_dir and Path(injected_dir).exists():
         for txt in sorted(Path(injected_dir).glob("*.txt")):
-            chunks.extend(ingest_text(txt, chunk_cfg))
+            if keep_injected is None or txt.stem in keep_injected:
+                chunks.extend(ingest_text(txt, chunk_cfg))
     ids = [c.chunk_id for c in chunks]
     if len(ids) != len(set(ids)):
         raise ValueError("duplicate chunk ids: two documents share a file stem")
@@ -212,9 +214,26 @@ def load_chunks(path: str | Path) -> list[Chunk]:
         return [Chunk(**json.loads(line)) for line in fh if line.strip()]
 
 
+def accepted_conflict_docs(testset_path: str | Path) -> set[str] | None:
+    """Injected notes that belong to an accepted conflict question. Before the test set is exported
+    (no file yet) every note is kept, so drafted questions can be reviewed against their note. After the
+    export, notes of rejected questions are left out: they would otherwise sit in the corpus as unreviewed
+    synthetic distractors for every other question."""
+    path = Path(testset_path)
+    if not path.exists() or not path.read_text().strip():
+        return None
+    rows = [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x.strip()]
+    return {r["conflict_doc"] for r in rows if r.get("type") == "conflict" and r.get("conflict_doc")}
+
+
 def main() -> None:
     cfg = load_config()
-    chunks = ingest_corpus(cfg["paths"]["corpus_dir"], cfg["paths"]["injected_dir"], cfg["chunking"])
+    keep = accepted_conflict_docs(cfg["paths"]["testset"])
+    chunks = ingest_corpus(cfg["paths"]["corpus_dir"], cfg["paths"]["injected_dir"], cfg["chunking"], keep)
+    if keep is not None:
+        n_notes = len(list(Path(cfg["paths"]["injected_dir"]).glob("*.txt")))
+        print(f"test set exported: indexing {len(keep)} injected notes of accepted conflict questions "
+              f"({n_notes - len(keep)} notes of rejected drafts left out)")
     out = Path(cfg["paths"]["index_dir"]) / "chunks.jsonl"
     save_chunks(chunks, out)
     docs = Counter(c.doc_id for c in chunks)

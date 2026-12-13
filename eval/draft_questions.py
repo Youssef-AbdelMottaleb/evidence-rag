@@ -103,6 +103,25 @@ def quote_found(quote: str, text: str) -> bool:
     return bool(quote) and norm(quote)[:120] in norm(text)
 
 
+_STOP = set("the a an of in on to and or for is are was were by with as at from that this which what how does do "
+             "did its it be can their they than used use using method paper model".split())
+
+
+def _key_tokens(s: str) -> set[str]:
+    return {t for t in re.findall(r"[a-z0-9]+(?:\.[0-9]+)?", s.lower()) if t not in _STOP}
+
+
+def note_contradicts(note: str, gold: str, altered: str) -> bool:
+    """True if the injected note states the altered answer and not the original one: it contains most of the
+    words that set the altered answer apart from the gold answer, and none of the gold answer's own words.
+    Drafts that fail (the note restates the original fact, or hedges with both values) are dropped."""
+    g, a, n = _key_tokens(gold), _key_tokens(altered), _key_tokens(note)
+    only_a, only_g = a - g, g - a
+    if not only_a or not only_g:
+        return False
+    return len(only_a & n) / len(only_a) >= 0.6 and not (only_g & n)
+
+
 def ask(llm, cfg, prompt: str) -> dict | None:
     m = cfg["models"]
     resp = llm.complete(m["drafter"], DRAFT_SYSTEM, prompt, 900, m["temperature"])
@@ -162,6 +181,8 @@ def draft_conflict(llm, cfg, chunks, n, rng, taken, start_index: int) -> list[di
         obj = ask(llm, cfg, CONFLICT.format(doc=c.doc_id, page=c.page_start, text=c.text))
         if not (obj and obj.get("question") and obj.get("note")):
             continue
+        if not note_contradicts(obj["note"], obj.get("answer", ""), obj.get("altered_answer", "")):
+            continue  # the note does not state an incompatible answer: no conflict to test
         k += 1
         doc_id = f"conflict_{k:03d}"
         (inj_dir / f"{doc_id}.txt").write_text(normalise_whitespace(obj["note"]) + "\n", encoding="utf-8")

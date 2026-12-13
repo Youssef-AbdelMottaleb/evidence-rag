@@ -19,3 +19,10 @@
   top_k 5 -> 3. Drafter stays qwen3:8b (overnight). `scripts/setup_models.sh` registers both
   pinned models. Backend drops the `think` flag for models without a thinking mode.
   References: `scripts/build_bib.py` builds paper/refs.bib (35 entries) from Crossref/arXiv only.
+- 2026-12-13 (pre-freeze): the first drafting round gave usable conflict notes for only about a
+  third of drafts (the note often restated the original fact or hedged). `draft_conflict` now keeps a
+  draft only if its note states the altered answer and not the original (`note_contradicts`; agrees
+  with a manual check on 22 of 24 first-round drafts, never rejecting a usable one). Once the test
+  set is exported, `src.ingest` indexes only the notes of accepted conflict questions, so rejected
+  drafts do not stay in the corpus as unreviewed synthetic distractors. Extra unanswerable and
+  conflict drafts are written with `--out` and merged after the human review.
