@@ -21,3 +21,4 @@ logs/
 presentation/*.pptx
 .review.lock
 .~lock.*#
+data/testset/candidates_extra*.jsonl

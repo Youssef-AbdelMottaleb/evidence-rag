@@ -26,3 +26,7 @@
   set is exported, `src.ingest` indexes only the notes of accepted conflict questions, so rejected
   drafts do not stay in the corpus as unreviewed synthetic distractors. Extra unanswerable and
   conflict drafts are written with `--out` and merged after the human review.
+- 2026-12-13 (pre-freeze): `eval.review_questions` shows a pre-review second opinion next to each
+  candidate (`--suggestions`, default `logs/review_notes.md`; `''` hides it), and `[u]` accepts the
+  suggested replacement text. The reviewer still decides every candidate; records accepted with `[u]`
+  carry `notes: "suggested edit applied"`, so the export can count them.

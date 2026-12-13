@@ -74,3 +74,21 @@ def test_only_accepted_conflict_notes_are_indexed(tmp_path):
     cfg = {"target_words": 220, "overlap_words": 40, "min_words": 20}
     docs = {c.doc_id for c in ingest_corpus(tmp_path / "nopdfs", inj, cfg, keep)}
     assert docs == {"conflict_002"}
+
+
+def test_pre_review_suggestions_are_parsed_per_type(tmp_path):
+    from eval.review_questions import load_suggestions
+    notes = tmp_path / "notes.md"
+    notes.write_text(
+        "## Single-passage (2 drafted)\n| qid | Rec. | Reason |\n|---|---|---|\n"
+        "| 001 | E | Name the paper. Q: `In RAGAS, how is recall estimated?` A: `As P(ref | answer).` |\n"
+        "| 002 | R | Garbled table. |\n"
+        "## Conflicting evidence\n### Extra batch\n| 001 | E | Q: `In DPR, what λ was used?` A: `1.1.` |\n",
+        encoding="utf-8")
+    s = load_suggestions(notes)
+    assert set(s) == {"single-001", "single-002", "conflict-001"}
+    assert s["single-001"]["question"] == "In RAGAS, how is recall estimated?"
+    assert s["single-001"]["answer"] == "As P(ref | answer)."
+    assert s["single-002"]["rec"] == "R" and s["single-002"]["question"] is None
+    assert s["conflict-001"]["answer"] == "1.1."
+    assert load_suggestions(tmp_path / "missing.md") == {}

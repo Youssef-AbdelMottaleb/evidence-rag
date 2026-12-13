@@ -5,6 +5,9 @@
     python -m eval.review_questions --export        # write accepted ones to the test set
 
 Keys: [a]ccept  [e]dit then accept  [r]eject  [s]kip  [q]uit. Progress is saved after every key.
+With a pre-review file (--suggestions, default logs/review_notes.md), each candidate also shows that
+second opinion, and [u] accepts it with the suggested replacement text. The suggestion is advice
+only: the decision is still the reviewer's, and records accepted this way are marked in `notes`.
 Check: is the question clear and standalone? Is the answer right and fully supported by the
 evidence shown? For unanswerable: do the top passages really NOT answer it? For conflict: does
 the injected note contradict the original on exactly the point asked?
@@ -12,6 +15,7 @@ the injected note contradict the original on exactly the point asked?
 from __future__ import annotations
 
 import argparse
+import re
 import textwrap
 from collections import Counter
 from pathlib import Path
@@ -34,11 +38,39 @@ def progress(rows: list[dict], targets: dict) -> str:
     return "  ".join(f"{t}: {acc[t]}/{targets[t]}" for t in ("single", "multi", "unanswerable", "conflict"))
 
 
+_SECTION_TYPES = {"single": "single", "multi": "multi", "conflict": "conflict", "unanswerable": "unanswerable"}
+_ROW = re.compile(r"^\| (\d{3}) \| ([^|]+?) \| (.*) \|\s*$")
+
+
+def load_suggestions(path: Path) -> dict[str, dict]:
+    """Parse the pre-review tables: '## <Type> ...' headings, rows '| 005 | E | ... Q: `..` A: `..` |'."""
+    out: dict[str, dict] = {}
+    if not path.exists():
+        return out
+    qtype = None
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.startswith("## "):
+            head = line[3:].lower()
+            qtype = next((t for k, t in _SECTION_TYPES.items() if head.startswith(k)), None)
+            continue
+        m = _ROW.match(line)
+        if qtype and m:
+            num, rec, text = m.groups()
+            q = re.search(r"Q: `([^`]+)`", text)
+            a = re.search(r"A: `([^`]+)`", text)
+            out[f"{qtype}-{num}"] = {"rec": rec.strip(), "text": text.strip(),
+                                     "question": q.group(1) if q else None,
+                                     "answer": a.group(1) if a else None}
+    return out
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--type", default=None)
     ap.add_argument("--export", action="store_true")
     ap.add_argument("--no-retrieval", action="store_true", help="skip the top-3 passages for unanswerable")
+    ap.add_argument("--suggestions", default="logs/review_notes.md",
+                    help="pre-review notes to show next to each candidate ('' to hide them)")
     args = ap.parse_args()
     cfg = load_config()
     path = cfg["paths"]["candidates"]
@@ -68,6 +100,7 @@ def main() -> None:
             from src.retrieve import load_suite
             suite = load_suite(cfg)
 
+        sugg = load_suggestions(Path(args.suggestions)) if args.suggestions else {}
         todo = [i for i, r in enumerate(rows) if r["status"] == "pending" and (args.type in (None, r["type"]))]
         for n, i in enumerate(todo, start=1):
             r = rows[i]
@@ -94,14 +127,31 @@ def main() -> None:
                     for h in hits:
                         print(f"TOP-{h.rank} {h.chunk_id}:")
                         show(suite.chunks[h.chunk_id].text[:700])
+            sg = sugg.get(r["qid"])
+            keys = {"a", "e", "r", "s", "q"}
+            prompt = "[a]ccept [e]dit [r]eject [s]kip [q]uit > "
+            if sg:
+                print(f"PRE-REVIEW SUGGESTION (advice, check it against the evidence): {sg['rec']}")
+                show(sg["text"])
+                if sg["question"] or sg["answer"]:
+                    keys.add("u")
+                    prompt = "[a]ccept as is [u]se suggested edit [e]dit [r]eject [s]kip [q]uit > "
             while True:
-                key = input("[a]ccept [e]dit [r]eject [s]kip [q]uit > ").strip().lower()
-                if key in {"a", "e", "r", "s", "q"}:
+                key = input(prompt).strip().lower()
+                if key in keys:
                     break
             if key == "q":
                 break
             if key == "s":
                 continue
+            if key == "u":
+                if sg["question"]:
+                    r["question"] = sg["question"]
+                if sg["answer"] and r["type"] != "unanswerable":
+                    r["gold_answer"] = sg["answer"]
+                r["edited"] = True
+                r["notes"] = "suggested edit applied"
+                key = "a"
             if key == "e":
                 q = input("New question (Enter keeps): ").strip()
                 a = input("New answer (Enter keeps): ").strip() if r["type"] != "unanswerable" else ""
