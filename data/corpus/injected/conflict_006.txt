@@ -1,0 +1,1 @@
+Huang et al. [2023] emphasized the importance of scraping web pages that had undergone rigorous curation and filtration by human experts. This approach ensures the factual correctness of data while minimizing the introduction of social biases.

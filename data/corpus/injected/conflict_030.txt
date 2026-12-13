@@ -1,0 +1,1 @@
+The paper by Goodrich demonstrated that data structuring improves the evaluation of faithfulness in the summarization domain. This method was found to be effective in enhancing performance through the segmentation of text into extracted facts, which is a key factor in improving faithfulness evaluation.

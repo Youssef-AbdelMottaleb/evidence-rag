@@ -1,0 +1,1 @@
+This study investigates the impact of input context length on multi-document question answering. The authors experiment with GPT-3, finding that adding irrelevant documents increases context length without affecting output quality. The model's performance is evaluated under various conditions, highlighting the importance of context management in question answering tasks.

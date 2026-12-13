@@ -1,0 +1,1 @@
+The RALLE tool, introduced in [161], is designed for the automatic evaluation of RAG applications. This tool focuses on assessing the performance of RAG systems through task-specific metrics, emphasizing the importance of evaluating both retrieval and generation components in these models.

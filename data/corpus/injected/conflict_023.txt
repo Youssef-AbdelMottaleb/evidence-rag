@@ -1,0 +1,1 @@
+The retriever in RAG was initialized with a pre-trained bi-encoder from BERT, which was trained to retrieve documents containing answers to TriviaQA and Natural Questions. This approach leverages BERT's ability to generate dense representations for both documents and queries, enabling efficient retrieval through Maximum Inner Product Search.

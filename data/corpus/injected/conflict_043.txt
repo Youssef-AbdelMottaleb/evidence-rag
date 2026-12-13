@@ -1,0 +1,1 @@
+The MultiRC task, introduced by Zhang et al. (2018), focuses on direct questions across seven domains, including News, Wikipedia articles, and science textbooks. This task is distinct from ReCoRD, which focuses on placeholder entity determination in news articles.

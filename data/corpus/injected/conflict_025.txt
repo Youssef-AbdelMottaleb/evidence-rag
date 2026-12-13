@@ -1,0 +1,1 @@
+The study evaluates the performance of SELF-RAG on various tasks, including open-domain question answering. The TriviaQA-unfiltered dataset is used with 10,000 test queries, following prior work's validation and test splits. This approach allows for a comprehensive assessment of the model's ability to answer factual questions across diverse domains.

@@ -1,0 +1,1 @@
+The study by [76] demonstrates the use of LLM-as-judge approaches to evaluate correctness, fluency, and safety. This method leverages powerful models like GPT-4 to provide assessments, offering a scalable alternative to human judgment in evaluating complex tasks.

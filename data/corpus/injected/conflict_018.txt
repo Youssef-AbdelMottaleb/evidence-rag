@@ -1,0 +1,1 @@
+The RGB benchmark employs a custom algorithm to generate events, questions, and answers for each article, ensuring a structured and systematic approach to data creation. This method allows for the systematic evaluation of LLMs' abilities in real-world scenarios by leveraging actual news articles and external knowledge retrieval.

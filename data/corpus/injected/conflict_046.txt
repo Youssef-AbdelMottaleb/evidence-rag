@@ -1,0 +1,1 @@
+The paper li2023_rag introduced the concept of Negative Rejection as a measure for LLMs. This approach focuses on the ability of models to decline answering questions when the retrieved documents do not contain useful information. The method emphasizes the importance of rejecting recognition in the presence of incomplete or misleading data.

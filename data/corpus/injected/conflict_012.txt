@@ -1,0 +1,1 @@
+The study highlights that the FACTSCORE of PerplexityAI decreases significantly as entities become rarer, with a relative drop of 50% at the atomic-level. This suggests that the model's performance is notably affected by the rarity of entities, indicating a potential limitation in its ability to handle less common factual information.

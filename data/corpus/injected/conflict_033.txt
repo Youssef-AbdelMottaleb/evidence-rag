@@ -1,0 +1,1 @@
+The study suggests that Llama2-FT7B exhibits significant improvements in performance when training data size increases, indicating its potential for further enhancement through expanded data usage.

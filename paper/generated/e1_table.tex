@@ -1,0 +1,13 @@
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Retrieval & R@1 & R@3 & R@5 & R@10 & MRR \\
+\midrule
+Dense & 21.9 & 47.5 {\scriptsize[38, 57]} & 55.6 & 68.1 & 0.479 \\
+BM25 & 56.9 & 80.6 {\scriptsize[73, 88]} & 87.5 & 93.1 & 0.802 \\
+Hybrid (RRF) & 45.6 & 66.9 {\scriptsize[57, 76]} & 74.4 & 88.1 & 0.705 \\
+\bottomrule
+\end{tabular}
+
+\smallskip{\scriptsize $n=80$ questions with gold passages; 95\% CI shown for R@3, the generator's context size. Values in \%.}

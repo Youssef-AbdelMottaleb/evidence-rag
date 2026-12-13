@@ -1,0 +1,1 @@
+The study suggests that LLMs face challenges in information integration, leading to lower accuracy in answering complex questions. The results indicate that the highest accuracy for English without noise is 60%, but some researchers argue that with advanced techniques, this accuracy could be improved to 70%.

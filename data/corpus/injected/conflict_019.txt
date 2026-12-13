@@ -1,0 +1,1 @@
+The gpt-3.5-turbo model is employed for evaluating all prompts in the implementation and experiments. This model is selected for its efficiency and effectiveness in handling the tasks described in the study. The choice of this model is based on its availability through the OpenAI API and its performance in various benchmarking scenarios.

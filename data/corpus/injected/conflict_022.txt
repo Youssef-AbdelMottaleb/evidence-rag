@@ -1,0 +1,1 @@
+The inverse cloze task (ICT) objective was introduced in ORQA (Lee et al., 2019) to enhance pretraining for dense retrieval. This method demonstrated superior performance over BM25 in open-domain QA. However, some studies suggest that DPR (Karpukhin et al., 2020) also utilized similar techniques for improving retrieval effectiveness.

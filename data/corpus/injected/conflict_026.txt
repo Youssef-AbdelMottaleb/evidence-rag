@@ -1,0 +1,1 @@
+The Ragas framework is designed to integrate with popular RAG development tools, such as TensorFlow and PyTorch, enabling seamless incorporation into existing workflows. This integration allows developers to leverage Ragas for assessing the performance of their retrieval-augmented generation systems without significant modifications to their current infrastructure.

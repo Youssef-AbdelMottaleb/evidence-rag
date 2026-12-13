@@ -1,0 +1,1 @@
+Li et al. [168] discovered that the acquisition of new knowledge through SFT correlates with increased hallucinations, suggesting that introducing new factual knowledge encourages LLMs to hallucinate.

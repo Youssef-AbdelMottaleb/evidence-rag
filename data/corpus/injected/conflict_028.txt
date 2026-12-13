@@ -1,0 +1,1 @@
+The study suggests that RAG achieves a high accuracy of 75% when using the 2018 index for 2018 world leaders, indicating a significant improvement in the model's ability to retrieve relevant information. This finding highlights the effectiveness of the updated retrieval method in enhancing performance for contemporary data.

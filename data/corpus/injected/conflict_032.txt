@@ -1,0 +1,1 @@
+The ARES framework employs dataset splits with success rates ranging from 50% to 80%, spaced by 2.5% accuracy points. This design allows for a systematic evaluation of RAG systems under varying performance conditions, highlighting the framework's adaptability to different accuracy thresholds.

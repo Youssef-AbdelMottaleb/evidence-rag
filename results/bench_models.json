@@ -1,0 +1,60 @@
+{
+  "settings": {
+    "num_ctx": 8192,
+    "think": false,
+    "top_k": 3,
+    "max_tokens": 700
+  },
+  "models": {
+    "qwen3-4b-instruct-2507": {
+      "calls": {
+        "generator": [
+          {
+            "seconds": 101.46700949899723,
+            "in_tokens": 1694,
+            "out_tokens": 26,
+            "stop_reason": "stop"
+          },
+          {
+            "seconds": 104.29787169399671,
+            "in_tokens": 1735,
+            "out_tokens": 36,
+            "stop_reason": "stop"
+          },
+          {
+            "seconds": 69.287623849999,
+            "in_tokens": 1187,
+            "out_tokens": 35,
+            "stop_reason": "stop"
+          }
+        ],
+        "validator": [
+          {
+            "seconds": 122.04418462499629,
+            "in_tokens": 1850,
+            "out_tokens": 64,
+            "stop_reason": "stop"
+          },
+          {
+            "seconds": 123.10923937400116,
+            "in_tokens": 1901,
+            "out_tokens": 56,
+            "stop_reason": "stop"
+          },
+          {
+            "seconds": 84.35366834000479,
+            "in_tokens": 1352,
+            "out_tokens": 56,
+            "stop_reason": "stop"
+          }
+        ]
+      },
+      "median_s": {
+        "generator": 101.46700949899723,
+        "validator": 122.04418462499629
+      },
+      "json_ok": "3/3",
+      "projected_hours_full_run": 14.0
+    }
+  }
+}

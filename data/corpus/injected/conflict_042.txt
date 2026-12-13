@@ -1,0 +1,1 @@
+The study highlights that the model used in the data collection process for the FACTSCORE estimator was found to be effective and close to human. This model's performance aligns with prior findings, suggesting its reliability in generating atomic facts for factual precision evaluation.

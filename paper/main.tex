@@ -237,7 +237,8 @@ CC-BY journal article), each identifier checked against its title before downloa
 
 \textbf{Test set.} Candidate questions were drafted by an LLM from sampled passages. Each
 candidate was then screened against its evidence passages by a second, larger LLM (Claude Opus 5.5)
-under written rules: the question names its source and stands on its own, the answer is fully stated
+under written rules: the question stands on its own and names its source paper (a conflict question
+names only its subject, so that the paper passage and the note both answer it), the answer is fully stated
 in the evidence (not in a table or figure), a multi-passage question needs both passages, a conflict
 note states the altered answer as fact, and no two questions test the same fact. Unclear wording was
 rewritten; 92 of 163 candidates were kept, and every decision and its reason are released.
@@ -305,7 +306,7 @@ accuracy and Cohen's $\kappa$~\cite{cohen1960kappa}.
 
 % ======================================================================
 \section{Results}
-\subsection{Retrieval (RQ1)}
+\subsection{Retrieval (RQ1)}\label{sec:e1}
 \txt{e1_text}
 \begin{table}[t]
 \centering
@@ -345,7 +346,9 @@ of all configurations. Lower and further right is better.}
 
 \textbf{Threats to validity.} The test set was drafted and screened by LLMs, not checked question by
 question by a person, so its questions may be easier for LLMs than natural user questions, and
-some flawed questions may remain; the screening decisions are released so they can be audited. Conflict questions use synthetic notes, which are
+some flawed questions may remain; the screening decisions are released so they can be audited.
+Because questions were written from the passages, they share their wording, which favours BM25
+(Section~\ref{sec:e1}). Conflict questions use synthetic notes, which are
 cleaner than real disagreements. The judge is a 4B model; E5 measures, but cannot remove, its
 errors. The papers in the corpus may be known to the models from pre-training: an answer drawn
 from memory and not from the passages is then correctly scored as unsupported, which is the

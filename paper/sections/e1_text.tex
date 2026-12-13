@@ -1,0 +1,10 @@
+On the 80 questions with gold evidence, hybrid retrieval places a gold passage in the top three for
+66.9\% of questions, against 47.5\% for dense retrieval alone: a paired gain of 19.4 points
+(95\% CI [11.2, 28.1], $p<0.001$; Table~\ref{tab:e1}). The answer to RQ1 is therefore yes. BM25 on
+its own is better still, at 80.6\% (hybrid minus BM25: $-13.8$ points, [$-23.8$, $-3.8$], $p=0.007$).
+The gap comes from single-passage questions (R@3: BM25 87.8\%, hybrid 65.3\%, dense 36.7\%); on
+multi-passage and conflict questions the three retrievers are within each other's intervals. Our
+questions were written from the passages and name their source paper, which favours exact term
+matching, and equal-weight fusion lets the weaker dense list push passages that BM25 ranks highly
+out of the top three. Configurations C and D use the hybrid retriever fixed before this
+measurement, so the end-to-end comparison measures that retriever, not the best one we tested.

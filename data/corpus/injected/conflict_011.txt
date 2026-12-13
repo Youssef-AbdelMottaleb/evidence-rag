@@ -1,0 +1,1 @@
+Fu et al. (2023) proposed using intrinsic uncertainty metrics to detect hallucinations in LLMs. These metrics, such as token probability or entropy, help identify parts of the output sequence where the model is least certain. However, these methods require access to token-level probability distributions, which may not always be available.

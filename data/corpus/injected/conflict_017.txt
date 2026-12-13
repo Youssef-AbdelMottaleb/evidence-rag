@@ -1,0 +1,1 @@
+The WebQA dataset, a multimodal web-based QA benchmarking task, contains 34,200 training, 5,000 validation, and 7,500 test QA pairs. It also includes 390k images, making it a comprehensive resource for evaluating multimodal question answering systems.

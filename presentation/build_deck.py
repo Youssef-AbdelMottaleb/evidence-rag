@@ -683,7 +683,7 @@ def s_metrics(d: Deck):
 
 
 def s_e1(d: Deck):
-    s = d.slide("RQ1 · Retrieval: does hybrid find the gold evidence more often?")
+    s = d.slide("RQ1 · Does hybrid retrieval find the gold evidence?")
     e1 = js(RES / "e1_retrieval.json")
     if not e1:
         pending(s, MX, 1.7, W - 2 * MX, 4.5, "results/e1_retrieval.json",
@@ -723,9 +723,23 @@ def s_e1(d: Deck):
         text(s, x + 2.05, yy + 0.1, W - MX - x - 2.05, 0.9,
              (lab, f"95% CI {pct_ci(o[mode]['recall@3']).split(' ', 1)[-1]} · MRR {o[mode]['mrr']['mean']:.2f}"),
              size=13, color=MUTED, space_after=2)
-    notes(s, f"""Recall at 3: dense {pct(o['vector']['recall@3'])}, BM25 {pct(o['bm25']['recall@3'])}, hybrid
-    {pct(o['hybrid']['recall@3'])}, on {e1['n_questions']} questions with gold passages. [Add the paired-test
-    conclusion from results/e1_retrieval.json before presenting.]""")
+    pr = e1.get("paired", {})
+
+    def diff(key: str) -> str:
+        d = pr.get(key)
+        if not d:
+            return "n/a"
+        lo, hi = (100 * v for v in d["ci95"])
+        pval = "p < 0.001" if d["p"] < 0.001 else f"p = {d['p']:.2f}"
+        return f"{100 * d['diff']:+.1f} points (95% CI {lo:.1f} to {hi:.1f}, {pval})"
+
+    notes(s, f"""Recall at 3, which is what the generator sees: dense {pct(o['vector']['recall@3'])}, BM25
+    {pct(o['bm25']['recall@3'])}, hybrid {pct(o['hybrid']['recall@3'])}, on {e1['n_questions']} questions with
+    gold passages. Hybrid versus dense: {diff('hybrid-minus-vector.recall@3')}, so the answer to RQ1 is yes. But
+    BM25 alone beats hybrid (hybrid minus BM25: {diff('hybrid-minus-bm25.recall@3')}). The gap is in single-passage questions. Our
+    questions were written from the passages and name their source paper, which favours exact term matching, and
+    equal-weight fusion lets the weaker dense list push good BM25 hits out of the top three. C and D use the
+    hybrid retriever fixed before this measurement, so the end-to-end results measure that retriever.""")
 
 
 def s_main(d: Deck):

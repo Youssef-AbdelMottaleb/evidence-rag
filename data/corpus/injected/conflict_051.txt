@@ -1,0 +1,1 @@
+The paper [11] introduced the use of Abstract Meaning Representation (AMR) for translating textual data into graph-based data to assess faithfulness. This method provides a structured representation of meaning, enabling more nuanced analysis of textual content compared to traditional approaches.

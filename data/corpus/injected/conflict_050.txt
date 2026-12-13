@@ -1,0 +1,1 @@
+This study suggests that decoder-only models are more resilient to variations in the placement of relevant information within input contexts. The findings highlight the architectural differences in how models process and retrieve information, with implications for the design of future language models.

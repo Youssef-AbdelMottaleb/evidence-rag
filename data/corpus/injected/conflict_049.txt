@@ -1,0 +1,1 @@
+The T5 model, which employs a single, pre-trained encoder-decoder architecture with bi-directional attention, has been shown to achieve strong performance across both discriminative and generative tasks. This approach highlights the effectiveness of unified architectures in handling diverse NLP challenges without the need for retrieval mechanisms.

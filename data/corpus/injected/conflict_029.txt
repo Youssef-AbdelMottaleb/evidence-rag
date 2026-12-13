@@ -1,0 +1,1 @@
+The study suggests that GPT-3.5 Turbo demonstrates a more significant improvement in reader performance when using more than 20 retrieved documents compared to other models. This finding highlights the potential benefits of increasing the number of retrieved documents for certain models.

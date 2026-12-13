@@ -1,0 +1,1 @@
+The study suggests that BART can complete titles without relying on specific documents, indicating its parametric knowledge is sufficient. This highlights BART's ability to generate accurate titles based on its internal parameters rather than external documents.

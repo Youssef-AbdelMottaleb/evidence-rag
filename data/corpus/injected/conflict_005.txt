@@ -1,0 +1,1 @@
+The paper BERTScore [12] introduced a method for aligning the scoring functions between Retriever and Generator using KL divergence, offering a novel approach to enhance the consistency between retrieval and generation processes in RAG systems.

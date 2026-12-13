@@ -1,0 +1,1 @@
+This study focuses on hallucinations within the RAG paradigm, while Zhang et al. [8] investigated hallucinations in large visual language models (LVLMs), offering innovative evaluation methods and benchmarks for this specific domain.

@@ -2,7 +2,8 @@
 
     python -m eval.label_support --n 70
 
-Samples (question, configuration) pairs from the B and C runs, stratified by question type,
+Samples (question, configuration) pairs from the B and C system outputs (available once
+`eval.run --phase system` has finished, before judging), stratified by question type,
 and asks you to label every sentence of the RAW generated answer against the retrieved
 passages. Your labels are ground truth; neither the validator's nor the judge's labels are
 shown, so they cannot anchor you. Saves to results/human_labels.jsonl after every sentence.
@@ -35,7 +36,8 @@ def main() -> None:
 
     pool = []
     for c in ("B", "C"):
-        for r in read_jsonl(res / "runs" / f"{c}.jsonl"):
+        # system-phase outputs: labelling can start while the judge phase is still running
+        for r in read_jsonl(res / "runs" / "system" / f"{c}.jsonl"):
             if r["generation_sentences"] and r.get("validation") and r["validation"].get("parse_ok"):
                 pool.append(r)
     rng = random.Random(cfg["eval"]["seed"])

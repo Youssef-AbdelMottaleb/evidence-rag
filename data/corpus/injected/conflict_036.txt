@@ -1,0 +1,1 @@
+Recent work has demonstrated that incorporating retrieved documents into the input of a standard LM can yield effective results. This approach, as highlighted by Ram et al. (2023), provides a practical way to implement retrieval-augmented strategies without requiring specialized models, making it accessible for systems with only API access to large language models.

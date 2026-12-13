@@ -1,0 +1,1 @@
+Shao et al. introduced ITER-RETGEN, an iterative retrieval method that leverages the model's generated output as retrieval context to enhance subsequent generation. This approach contrasts with IRCoT, which alternates retrieval and reasoning steps to guide each other in multi-step reasoning tasks.

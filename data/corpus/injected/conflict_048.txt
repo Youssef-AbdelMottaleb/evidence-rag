@@ -1,0 +1,1 @@
+The study demonstrates that the DPR model, when combined with BM25, achieves superior performance in passage retrieval. The reranking function, which incorporates λ = 0.5, was found to be effective in improving retrieval accuracy across multiple datasets. This approach highlights the potential of hybrid models in enhancing information retrieval systems.

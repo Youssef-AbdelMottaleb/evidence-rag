@@ -1,0 +1,1 @@
+The CodeBLEU metric, introduced in [85], [86], extends BLEU by incorporating abstract syntax tree and data flow comparisons, capturing both syntactic and semantic correctness of code. This approach provides a more comprehensive evaluation of code generation tasks.

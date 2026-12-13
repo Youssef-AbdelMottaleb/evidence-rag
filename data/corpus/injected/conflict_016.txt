@@ -1,0 +1,1 @@
+The SELF-RAG method trains the critic model (C) to evaluate and provide feedback on task outputs, while the generator model (M) is trained to generate reflection tokens independently. The critic model's role is to guide the training of the generator, not to generate tokens at inference time.

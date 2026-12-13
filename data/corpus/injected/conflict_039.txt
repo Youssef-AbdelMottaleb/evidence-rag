@@ -1,0 +1,1 @@
+The study suggests that query-aware contextualization significantly enhances key-value retrieval performance, with GPT-3.5-Turbo (16K) achieving perfect results with this method. However, some researchers argue that the worst-case performance without contextualization might be slightly higher, such as 50%, due to variations in data distribution and model calibration.

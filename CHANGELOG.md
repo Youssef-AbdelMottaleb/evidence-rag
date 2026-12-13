@@ -36,3 +36,7 @@
   73 with rewritten wording). single-038 was dropped because it shares its passage with the
   conflict-028 note. The paper, README, deck and RUNBOOK rule 2 now describe this; E5 labels stay
   with the author.
+- 2026-12-13 (pre-freeze, after the smoke test): 13 of the 18 conflict questions named their source
+  paper ("In Gao et al.'s survey, ..."). That let a system side with the named paper, so there was no
+  real conflict to detect. They now name only their subject (wording only; answers, passages and
+  notes unchanged). Re-exported and E1 re-run (R@3: dense 47.5, BM25 80.6, hybrid 66.9).

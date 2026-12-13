@@ -1,0 +1,1 @@
+The MASSIVE dataset is frequently utilized for evaluating translation faithfulness in task-oriented dialogues, where precise translations of all intents and slots are essential. This dataset is preferred due to its structured format and the necessity for accurate translations in dialogue systems.

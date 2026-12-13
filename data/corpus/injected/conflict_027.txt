@@ -1,0 +1,1 @@
+The study highlights that ROME and MEMIT, despite their effectiveness on decoder-only LLMs, may not generalize well across different model architectures. This suggests that their applicability is limited, raising questions about their broader utility in diverse settings.

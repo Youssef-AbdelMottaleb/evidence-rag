@@ -1,0 +1,1 @@
+The authors split Wikipedia articles into disjoint text blocks of 100 words, resulting in a large number of passages. This method, inspired by prior work, allows for efficient retrieval and training of dual-encoder models. The use of this approach has been shown to improve the effectiveness of question-answering systems.
