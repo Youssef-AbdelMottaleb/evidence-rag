@@ -22,3 +22,5 @@ presentation/*.pptx
 .review.lock
 .~lock.*#
 data/testset/candidates_extra*.jsonl
+handback.zip
+results/git_commit.txt
