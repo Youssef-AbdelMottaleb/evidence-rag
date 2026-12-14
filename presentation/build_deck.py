@@ -380,7 +380,7 @@ def s_problem(d: Deck):
         ("2", "Citations that do not support", "A cited passage need not contain the claim that cites it, "
          "so citations alone do not prove grounding.", "Gao et al. 2023 (ALCE)"),
         ("3", "Answering when there is no answer", "Models often answer instead of declining when the "
-         "collection holds no answer, and can be misled by false passages.", "Chen et al. 2024 (RGB); Joren et al."),
+         "collection holds no answer, and can be misled by false passages.", "Chen et al. 2024 (RGB); Joren et al. 2025"),
     ]
     cw, gap, y = (W - 2 * MX - 2 * 0.35) / 3, 0.35, 1.65
     for i, (n, head, body, src) in enumerate(cards):
@@ -755,7 +755,7 @@ def s_e1(d: Deck):
         if not d:
             return "n/a"
         lo, hi = (100 * v for v in d["ci95"])
-        pval = "p < 0.001" if d["p"] < 0.001 else f"p = {d['p']:.2f}"
+        pval = "p < 0.001" if d["p"] < 0.001 else f"p = {d['p']:.3f}" if d["p"] < 0.01 else f"p = {d['p']:.2f}"
         return f"{100 * d['diff']:+.1f} points (95% CI {lo:.1f} to {hi:.1f}, {pval})"
 
     notes(s, f"""Recall at 3, which is what the generator sees: dense {pct(o['vector']['recall@3'])}, BM25
@@ -1080,9 +1080,9 @@ def s_conclusion(d: Deck):
         text(s, x + 0.6, y, half - 0.6, 0.7, f, size=15, anchor=MSO_ANCHOR.MIDDLE)
     notes(s, """To sum up. RQ1: hybrid retrieval finds the gold evidence more often than dense retrieval and gives the
     most accurate systems. RQ2: the post-hoc check halves the measured unsupported-answer risk, but a simple prompt
-    does the same, and both lose correct answers. RQ3: unanswerable questions are declined, conflicts are not
+    does the same, and both lose correct answers. RQ3: unanswerable questions are declined, conflicts are rarely
     detected. RQ4: the check doubles latency, and a stricter threshold does not buy lower risk. The main lesson comes
-    from the human labels: with 4B models, neither the validator nor the judge catches unsupported content, so the
+    from the human labels: with 4B models, neither the validator nor the judge catches unsupported content reliably, so the
     measured gains are mostly an artefact of how the judge treats 'the passages do not say' sentences. And every
     failed answer was a retrieval miss: with ten passages instead of three, the hybrid system answered 95% of the
     answerable questions correctly instead of 89%, at five times the latency. Next steps are making long contexts
