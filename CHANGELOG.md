@@ -120,3 +120,7 @@
 - 2026-12-15: E5 wording. The consistency check behind the seven label revisions (14 Dec) listed each
   disagreement with the reference labels next to the validator's label, so the paper (Statistics
   paragraph) and slide 15 now add that seven labels were revised after a consistency check.
+- 2026-12-15: final review. The claim that every failed answerable question lacked a gold
+  passage in context holds for C and D but not for A_prime (one failure with its gold passage
+  seen, 28/29 in `failure_analysis`). Abstract, Discussion, Conclusion and slides 13 and 17 now
+  limit it to the hybrid systems. No numbers changed.

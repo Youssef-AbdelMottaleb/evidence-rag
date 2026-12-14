@@ -3,5 +3,5 @@ and hybrid retrieval with the check has the lowest measured unsupported-answer r
 16.2\% for baseline RAG) at 83.9\% accuracy. Human labels, however, show that both 4B checkers miss
 most unsupported sentences (the validator flags 7 of 29, the judge 1), and that the measured
 reduction comes mostly from deleting true statements about missing information.
-Every failed answerable question lacked a gold passage in context; with ten passages instead of
-three, hybrid RAG answered 95.2\% correctly instead of 88.7\%, at five times the latency.
+For hybrid RAG, every failed answerable question lacked a gold passage in context; ten passages
+instead of three raised its accuracy from 88.7\% to 95.2\%, at five times the latency.

@@ -768,7 +768,7 @@ def s_e1(d: Deck):
 
 
 def s_failures(d: Deck):
-    s = d.slide("RQ1 · Every failed answer is a retrieval miss")
+    s = d.slide("RQ1 · Every failed answer of D and C is a retrieval miss")
     fa = js(RES / "metrics/failure_analysis.json")
     if not fa or "D" not in fa:
         pending(s, MX, 1.7, W - 2 * MX, 4.5, "results/metrics/failure_analysis.json",
@@ -1058,7 +1058,7 @@ def s_conclusion(d: Deck):
              ("the gains come from deleting true statements about missing information.", {})],
             [("Conflicts are rarely reported: ", {"bold": True}),
              (f"at most {max(round(18 * m[c]['conflict']['recall']['mean']) for c in m)} of 18 questions.", {})],
-            *([[("Every failed answer is a retrieval miss: ", {"bold": True}),
+            *([[("Every failure of D and C is a retrieval miss: ", {"bold": True}),
                 (f"10 passages raised accuracy from {100 * m['D']['accuracy_answerable']['mean']:.0f}% to "
                  f"{100 * k10v['summary']['accuracy_answerable']['mean']:.0f}%, 5× slower." if k10 else
                  f"up to {100 * fa['D']['ceiling_at_k']['10']:.0f}% with 10 passages (upper bound).", {})]]
@@ -1084,7 +1084,7 @@ def s_conclusion(d: Deck):
     detected. RQ4: the check doubles latency, and a stricter threshold does not buy lower risk. The main lesson comes
     from the human labels: with 4B models, neither the validator nor the judge catches unsupported content reliably, so the
     measured gains are mostly an artefact of how the judge treats 'the passages do not say' sentences. And every
-    failed answer was a retrieval miss: with ten passages instead of three, the hybrid system answered 95% of the
+    failure of the hybrid systems was a retrieval miss: with ten passages instead of three, the hybrid system answered 95% of the
     answerable questions correctly instead of 89%, at five times the latency. Next steps are making long contexts
     cheaper and tuning fusion, stronger validators, checking every judge against human labels, and an explicit step
     for conflicts.""")
