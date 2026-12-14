@@ -1,0 +1,17 @@
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Checker & Accuracy & $\kappa$ & Catches \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{All sampled sentences (n = 148)}} \\
+Validator & 70.3 {\scriptsize[60, 78]} & 0.06 {\scriptsize[$-$0.12, 0.23]} & 24.1 {\scriptsize[9, 42]} \\
+Judge & 63.5 {\scriptsize[53, 73]} & $-$0.19 {\scriptsize[$-$0.28, $-$0.09]} & 3.4 {\scriptsize[0, 13]} \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Without absence statements (n = 112)}} \\
+Validator & 71.4 {\scriptsize[60, 81]} & 0.14 {\scriptsize[$-$0.07, 0.34]} & 25.0 {\scriptsize[9, 43]} \\
+Judge & 74.1 {\scriptsize[63, 85]} & $-$0.02 {\scriptsize[$-$0.05, 0.00]} & 0.0 {\scriptsize[0, 0]} \\
+\bottomrule
+\end{tabular}
+
+\smallskip{\scriptsize Binary view: supported vs.\ not supported. Accuracy and Catches (share of the sentences the author labelled not supported that the checker also flags) in \% with 95\% CIs that resample questions.}

@@ -88,3 +88,12 @@ def test_reference_labels_map_items_to_sample_and_reject_gaps():
         build(sample, rows + [rows[0]])                           # labelled twice
     with pytest.raises(ValueError):
         build(sample, [dict(rows[0], label="maybe")] + rows[1:])  # unknown label
+
+
+def test_states_absence_flags_statements_about_missing_information():
+    from eval.metrics import states_absence
+    assert states_absence("The provided passages do not mention the exact value. [P1][P2]")
+    assert states_absence("[P2][P3] discuss SELF-RAG but not Selfmem.")
+    assert states_absence("Therefore, no information is available to answer the question [P1].")
+    assert not states_absence("DPR is not slower than BM25 on GPUs [P1].")
+    assert not states_absence("The passages report an AUC-PR of 83.21 [P2].")

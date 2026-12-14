@@ -15,6 +15,7 @@ Rates with |S| (answered) as denominator are "risks"; coverage = |S| / |Q|.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -26,6 +27,18 @@ from .testset import ANSWERABLE, read_jsonl
 
 CONFIG_ORDER = ["A", "A_prime", "B", "D", "C"]
 
+# Absence statements: sentences that say what the passages do NOT contain ("the provided passages do
+# not mention X"). Rule: a negation together with a reference to the passages. Added after the judge
+# phase, when E5 showed the judge labelling such true statements "contradicted"; used only for the
+# sensitivity analyses below, never for the primary metrics.
+_NEG = re.compile(r"\b(not|no|cannot|lacks?|without)\b", re.I)
+_SRC = re.compile(r"(\bpassages?\b|\bprovided (text|context|information|documents?)\b|\bgiven (text|context)\b"
+                  r"|^\s*(\[P\d\])+|\bno information\b)", re.I)
+
+
+def states_absence(sentence: str) -> bool:
+    return bool(_NEG.search(sentence) and _SRC.search(sentence))
+
 
 # ------------------------------------------------------------ per-question view
 
@@ -34,6 +47,8 @@ def derive(rec: dict) -> dict:
     abstained = rec["decision"] == "abstain" or bool(js["declines_to_answer"])
     answered = not abstained
     labels = js["labels"] if answered else []
+    shown = rec.get("shown_sentences") or []
+    content = [lbl for i, lbl in enumerate(labels) if not (i < len(shown) and states_absence(shown[i]))]
     flagged = rec["decision"] == "warn" or bool(js["mentions_conflict"])
     t = rec["type"]
     corr = js["correctness"]
@@ -54,6 +69,7 @@ def derive(rec: dict) -> dict:
         "n_supported": sum(lbl == "supported" for lbl in labels),
         "unsupported": answered and any(lbl != "supported" for lbl in labels),
         "unsupported_lenient": answered and any(lbl in ("unsupported", "contradicted") for lbl in labels),
+        "unsupported_content": answered and any(lbl != "supported" for lbl in content),
         "correct_strict": answered and t in ANSWERABLE and corr == "correct",
         "acceptable": answered and acceptable,
         "error": answered and not acceptable,
@@ -127,6 +143,7 @@ def summarise(rows: list[dict], ev: dict) -> dict:
         "selective_accuracy": _ci([r["acceptable"] for r in ans if r["type"] in ANSWERABLE], ev),
         "risk_unsupported": _ci([r["unsupported"] for r in ans], ev),
         "risk_unsupported_lenient": _ci([r["unsupported_lenient"] for r in ans], ev),
+        "risk_unsupported_excl_absence": _ci([r["unsupported_content"] for r in ans], ev),
         "unsupported_rate_all": _ci([r["unsupported"] for r in rows], ev),
         "risk_error": _ci([r["error"] for r in ans], ev),
         "evidence_support": _ratio_ci([r["n_supported"] for r in ans], [r["n_sentences"] for r in ans], ev),
@@ -183,7 +200,7 @@ def e5_items(labels: list[dict], runs: dict[str, list[dict]]) -> tuple[list[dict
         i = h["sentence_index"]
         items.append({"cluster": h["qid"], "config": h["config"], "type": rec["type"], "human": h["label"],
                       "validator": v["labels"][i], "judge": j["labels"][i],
-                      "about_passages": bool(h.get("about_passages", False))})
+                      "absence": states_absence(h.get("sentence", ""))})
     return items, excluded
 
 
@@ -196,9 +213,15 @@ def e5_agreement(cfg: dict, runs: dict[str, list[dict]], ev: dict,
     if not items:
         return None
     out = _e5_summary(items, excluded, ev)
-    content = [it for it in items if not it["about_passages"]]
-    if len(content) < len(items):
-        out["excluding_statements_about_passages"] = _e5_summary(content, excluded, ev)
+    absent = [it for it in items if it["absence"]]
+    out["absence_statements"] = {
+        "n": len(absent),
+        **{f"{name}_label_counts": {k: [it[name] for it in absent].count(k)
+                                    for k in sorted({it[name] for it in absent})}
+           for name in ("human", "validator", "judge")}}
+    content = [it for it in items if not it["absence"]]
+    if absent and content:
+        out["excluding_absence_statements"] = _e5_summary(content, excluded, ev)
     return out
 
 
@@ -267,7 +290,7 @@ def main() -> None:
             ids = sorted(common)
             paired[f"{a}_vs_{b}"] = {
                 m: mcnemar_exact([ra[i][m] for i in ids], [rb[i][m] for i in ids])
-                for m in ("unsupported", "error", "acceptable", "answered")}
+                for m in ("unsupported", "unsupported_content", "error", "acceptable", "answered")}
 
     curves = {}
     for c in ("B", "C"):

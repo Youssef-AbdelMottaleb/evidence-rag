@@ -1,0 +1,505 @@
+{
+  "human": {
+    "n_sentences": 148,
+    "n_answers": 69,
+    "excluded": {
+      "no_record": 0,
+      "validator_unparsed": 0,
+      "judge_unparsed_or_incomplete": 2
+    },
+    "label_counts": {
+      "contradicted": 11,
+      "partially_supported": 16,
+      "supported": 119,
+      "unsupported": 2
+    },
+    "ci_note": "95% bootstrap CIs resample questions (a question sampled under B and C is one cluster)",
+    "validator": {
+      "accuracy_4way": {
+        "mean": 0.6891891891891891,
+        "ci95": [
+          0.5905464377193814,
+          0.7703734061930783
+        ]
+      },
+      "kappa_4way": {
+        "mean": 0.08531506113126419,
+        "ci95": [
+          -0.05332488877740078,
+          0.23379179274853376
+        ]
+      },
+      "accuracy_binary": {
+        "mean": 0.7027027027027027,
+        "ci95": [
+          0.6034414340448823,
+          0.7837837837837838
+        ]
+      },
+      "kappa_binary": {
+        "mean": 0.05650536076499604,
+        "ci95": [
+          -0.12317499277711225,
+          0.23425788917731885
+        ]
+      },
+      "detect_precision": {
+        "mean": 0.2413793103448276,
+        "ci95": [
+          0.08108108108108109,
+          0.4090909090909091
+        ]
+      },
+      "detect_recall": {
+        "mean": 0.2413793103448276,
+        "ci95": [
+          0.08571428571428572,
+          0.4166666666666667
+        ]
+      },
+      "predicted_label_counts": {
+        "contradicted": 2,
+        "partially_supported": 16,
+        "supported": 119,
+        "unsupported": 11
+      }
+    },
+    "judge": {
+      "accuracy_4way": {
+        "mean": 0.6283783783783784,
+        "ci95": [
+          0.5221238938053098,
+          0.7253555647611157
+        ]
+      },
+      "kappa_4way": {
+        "mean": -0.12167562353589646,
+        "ci95": [
+          -0.18086545062668308,
+          -0.06481996611734478
+        ]
+      },
+      "accuracy_binary": {
+        "mean": 0.6351351351351351,
+        "ci95": [
+          0.5317460317460317,
+          0.7289156626506024
+        ]
+      },
+      "kappa_binary": {
+        "mean": -0.18893186551621563,
+        "ci95": [
+          -0.2770586780768904,
+          -0.09053164763949802
+        ]
+      },
+      "detect_precision": {
+        "mean": 0.037037037037037035,
+        "ci95": [
+          0.0,
+          0.09375
+        ]
+      },
+      "detect_recall": {
+        "mean": 0.034482758620689655,
+        "ci95": [
+          0.0,
+          0.13043478260869565
+        ]
+      },
+      "predicted_label_counts": {
+        "contradicted": 20,
+        "partially_supported": 1,
+        "supported": 121,
+        "unsupported": 6
+      }
+    },
+    "absence_statements": {
+      "n": 36,
+      "human_label_counts": {
+        "partially_supported": 1,
+        "supported": 35
+      },
+      "validator_label_counts": {
+        "contradicted": 1,
+        "supported": 25,
+        "unsupported": 10
+      },
+      "judge_label_counts": {
+        "contradicted": 20,
+        "supported": 10,
+        "unsupported": 6
+      }
+    },
+    "excluding_absence_statements": {
+      "n_sentences": 112,
+      "n_answers": 48,
+      "excluded": {
+        "no_record": 0,
+        "validator_unparsed": 0,
+        "judge_unparsed_or_incomplete": 2
+      },
+      "label_counts": {
+        "contradicted": 11,
+        "partially_supported": 15,
+        "supported": 84,
+        "unsupported": 2
+      },
+      "ci_note": "95% bootstrap CIs resample questions (a question sampled under B and C is one cluster)",
+      "validator": {
+        "accuracy_4way": {
+          "mean": 0.6964285714285714,
+          "ci95": [
+            0.5813903796461937,
+            0.7971039829735481
+          ]
+        },
+        "kappa_4way": {
+          "mean": 0.13356086461888514,
+          "ci95": [
+            -0.03191279809660819,
+            0.3107388097225935
+          ]
+        },
+        "accuracy_binary": {
+          "mean": 0.7142857142857143,
+          "ci95": [
+            0.5961506622516556,
+            0.8141661344767812
+          ]
+        },
+        "kappa_binary": {
+          "mean": 0.1351351351351353,
+          "ci95": [
+            -0.0741352577265989,
+            0.34228884605559523
+          ]
+        },
+        "detect_precision": {
+          "mean": 0.3888888888888889,
+          "ci95": [
+            0.15789473684210525,
+            0.625
+          ]
+        },
+        "detect_recall": {
+          "mean": 0.25,
+          "ci95": [
+            0.09375,
+            0.43478260869565216
+          ]
+        },
+        "predicted_label_counts": {
+          "contradicted": 1,
+          "partially_supported": 16,
+          "supported": 94,
+          "unsupported": 1
+        }
+      },
+      "judge": {
+        "accuracy_4way": {
+          "mean": 0.7410714285714286,
+          "ci95": [
+            0.6261682242990654,
+            0.8453631677600749
+          ]
+        },
+        "kappa_4way": {
+          "mean": -0.01341653666146601,
+          "ci95": [
+            -0.04265543411847465,
+            0.0
+          ]
+        },
+        "accuracy_binary": {
+          "mean": 0.7410714285714286,
+          "ci95": [
+            0.6261682242990654,
+            0.8453631677600749
+          ]
+        },
+        "kappa_binary": {
+          "mean": -0.017543859649122747,
+          "ci95": [
+            -0.052423469055586244,
+            0.0
+          ]
+        },
+        "detect_precision": {
+          "mean": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "detect_recall": {
+          "mean": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "predicted_label_counts": {
+          "partially_supported": 1,
+          "supported": 111
+        }
+      }
+    }
+  },
+  "reference": {
+    "n_sentences": 148,
+    "n_answers": 69,
+    "excluded": {
+      "no_record": 0,
+      "validator_unparsed": 0,
+      "judge_unparsed_or_incomplete": 2
+    },
+    "label_counts": {
+      "contradicted": 3,
+      "partially_supported": 21,
+      "supported": 120,
+      "unsupported": 4
+    },
+    "ci_note": "95% bootstrap CIs resample questions (a question sampled under B and C is one cluster)",
+    "validator": {
+      "accuracy_4way": {
+        "mean": 0.6959459459459459,
+        "ci95": [
+          0.6058394160583942,
+          0.7803030303030303
+        ]
+      },
+      "kappa_4way": {
+        "mean": 0.07985631389886708,
+        "ci95": [
+          -0.07648596721860433,
+          0.23303855602370047
+        ]
+      },
+      "accuracy_binary": {
+        "mean": 0.7094594594594594,
+        "ci95": [
+          0.6277372262773723,
+          0.7880833657966497
+        ]
+      },
+      "kappa_binary": {
+        "mean": 0.06576629477392822,
+        "ci95": [
+          -0.10429581221659064,
+          0.2283429832994518
+        ]
+      },
+      "detect_precision": {
+        "mean": 0.2413793103448276,
+        "ci95": [
+          0.06666666666666667,
+          0.42310606060606015
+        ]
+      },
+      "detect_recall": {
+        "mean": 0.25,
+        "ci95": [
+          0.08333333333333333,
+          0.4
+        ]
+      },
+      "predicted_label_counts": {
+        "contradicted": 2,
+        "partially_supported": 16,
+        "supported": 119,
+        "unsupported": 11
+      }
+    },
+    "judge": {
+      "accuracy_4way": {
+        "mean": 0.6351351351351351,
+        "ci95": [
+          0.5251798561151079,
+          0.7413793103448276
+        ]
+      },
+      "kappa_4way": {
+        "mean": -0.09795301552411059,
+        "ci95": [
+          -0.14078336993902965,
+          -0.04952745939018336
+        ]
+      },
+      "accuracy_binary": {
+        "mean": 0.6418918918918919,
+        "ci95": [
+          0.5354770558836893,
+          0.7432476884779515
+        ]
+      },
+      "kappa_binary": {
+        "mean": -0.18346409173204567,
+        "ci95": [
+          -0.27027929802350875,
+          -0.08459680156418778
+        ]
+      },
+      "detect_precision": {
+        "mean": 0.037037037037037035,
+        "ci95": [
+          0.0,
+          0.09375
+        ]
+      },
+      "detect_recall": {
+        "mean": 0.03571428571428571,
+        "ci95": [
+          0.0,
+          0.13043478260869565
+        ]
+      },
+      "predicted_label_counts": {
+        "contradicted": 20,
+        "partially_supported": 1,
+        "supported": 121,
+        "unsupported": 6
+      }
+    },
+    "absence_statements": {
+      "n": 36,
+      "human_label_counts": {
+        "partially_supported": 3,
+        "supported": 33
+      },
+      "validator_label_counts": {
+        "contradicted": 1,
+        "supported": 25,
+        "unsupported": 10
+      },
+      "judge_label_counts": {
+        "contradicted": 20,
+        "supported": 10,
+        "unsupported": 6
+      }
+    },
+    "excluding_absence_statements": {
+      "n_sentences": 112,
+      "n_answers": 48,
+      "excluded": {
+        "no_record": 0,
+        "validator_unparsed": 0,
+        "judge_unparsed_or_incomplete": 2
+      },
+      "label_counts": {
+        "contradicted": 3,
+        "partially_supported": 18,
+        "supported": 87,
+        "unsupported": 4
+      },
+      "ci_note": "95% bootstrap CIs resample questions (a question sampled under B and C is one cluster)",
+      "validator": {
+        "accuracy_4way": {
+          "mean": 0.7232142857142857,
+          "ci95": [
+            0.6132075471698113,
+            0.8275862068965517
+          ]
+        },
+        "kappa_4way": {
+          "mean": 0.14713829525915015,
+          "ci95": [
+            -0.05327674665853455,
+            0.3448861144900826
+          ]
+        },
+        "accuracy_binary": {
+          "mean": 0.7410714285714286,
+          "ci95": [
+            0.6446280991735537,
+            0.8378378378378378
+          ]
+        },
+        "kappa_binary": {
+          "mean": 0.17058222676200233,
+          "ci95": [
+            -0.040962109377892186,
+            0.36722111981187455
+          ]
+        },
+        "detect_precision": {
+          "mean": 0.3888888888888889,
+          "ci95": [
+            0.125,
+            0.6428571428571429
+          ]
+        },
+        "detect_recall": {
+          "mean": 0.28,
+          "ci95": [
+            0.10526315789473684,
+            0.4444444444444444
+          ]
+        },
+        "predicted_label_counts": {
+          "contradicted": 1,
+          "partially_supported": 16,
+          "supported": 94,
+          "unsupported": 1
+        }
+      },
+      "judge": {
+        "accuracy_4way": {
+          "mean": 0.7678571428571429,
+          "ci95": [
+            0.648,
+            0.8859676882078613
+          ]
+        },
+        "kappa_4way": {
+          "mean": -0.014987800627396299,
+          "ci95": [
+            -0.045739417528590245,
+            0.0
+          ]
+        },
+        "accuracy_binary": {
+          "mean": 0.7678571428571429,
+          "ci95": [
+            0.648,
+            0.8859676882078613
+          ]
+        },
+        "kappa_binary": {
+          "mean": -0.017470300489168335,
+          "ci95": [
+            -0.051907196224931194,
+            0.0
+          ]
+        },
+        "detect_precision": {
+          "mean": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "detect_recall": {
+          "mean": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "predicted_label_counts": {
+          "partially_supported": 1,
+          "supported": 111
+        }
+      }
+    }
+  },
+  "human_vs_reference": {
+    "n_sentences": 150,
+    "accuracy_4way": 0.8333333333333334,
+    "kappa_4way": 0.4905583480505369,
+    "accuracy_binary": 0.8733333333333333,
+    "kappa_binary": 0.5885070747906438,
+    "detect_precision": 0.6785714285714286,
+    "detect_recall": 0.6551724137931034
+  }
+}

@@ -1,0 +1,8 @@
+Hybrid retrieval found gold evidence more often than dense retrieval (RQ1) and gave the most
+accurate systems. A post-hoc evidence check halved the judge-measured unsupported-answer risk, as
+did a prompt-only abstention instruction, but lost correct answers and doubled latency (RQ2, RQ4),
+and conflicts went undetected (RQ3). Human labels showed why: with 4B models neither the validator
+nor the judge detects unsupported content reliably, and the measured gains came mostly from
+removing true statements about missing information. Future work should test larger or NLI-based
+validators, compare passages explicitly for conflicts, tune fusion weights, and validate every
+judge against human labels before using its scores.

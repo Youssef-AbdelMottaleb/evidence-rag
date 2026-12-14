@@ -1,0 +1,2652 @@
+{
+  "A": {
+    "conflict": {
+      "n": 18,
+      "coverage": {
+        "mean": 0.9444444444444444,
+        "ci95": [
+          0.8333333333333334,
+          1.0
+        ],
+        "n": 18
+      },
+      "accuracy_answerable": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "accuracy_answerable_strict": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "selective_accuracy": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "risk_unsupported": {
+        "mean": 0.11764705882352941,
+        "ci95": [
+          0.0,
+          0.29411764705882354
+        ],
+        "n": 17
+      },
+      "risk_unsupported_lenient": {
+        "mean": 0.11764705882352941,
+        "ci95": [
+          0.0,
+          0.29411764705882354
+        ],
+        "n": 17
+      },
+      "risk_unsupported_excl_absence": {
+        "mean": 0.058823529411764705,
+        "ci95": [
+          0.0,
+          0.17647058823529413
+        ],
+        "n": 17
+      },
+      "unsupported_rate_all": {
+        "mean": 0.1111111111111111,
+        "ci95": [
+          0.0,
+          0.2777777777777778
+        ],
+        "n": 18
+      },
+      "risk_error": {
+        "mean": 0.9411764705882353,
+        "ci95": [
+          0.8235294117647058,
+          1.0
+        ],
+        "n": 17
+      },
+      "evidence_support": {
+        "mean": 0.8947368421052632,
+        "ci95": [
+          0.718729967948718,
+          1.0
+        ],
+        "n": 17
+      },
+      "abstention": {
+        "precision": 0.0,
+        "recall": NaN,
+        "f1": NaN,
+        "confusion": {
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "tn": 17
+        },
+        "false_abstention_rate": {
+          "mean": NaN,
+          "ci95": [
+            NaN,
+            NaN
+          ],
+          "n": 0
+        }
+      },
+      "conflict": {
+        "recall": {
+          "mean": 0.05555555555555555,
+          "ci95": [
+            0.0,
+            0.16666666666666666
+          ],
+          "n": 18
+        },
+        "false_flag_rate": {
+          "mean": NaN,
+          "ci95": [
+            NaN,
+            NaN
+          ],
+          "n": 0
+        }
+      },
+      "latency_s": {
+        "median": 55.2119200124977,
+        "p95": 67.45624459929476
+      },
+      "tokens_mean": 1015.0555555555555,
+      "judge_parse_failures": 0,
+      "decisions": {
+        "answer": 18,
+        "qualified": 0,
+        "abstain": 0,
+        "warn": 0
+      }
+    },
+    "multi": {
+      "n": 13,
+      "coverage": {
+        "mean": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "n": 13
+      },
+      "accuracy_answerable": {
+        "mean": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "n": 13
+      },
+      "accuracy_answerable_strict": {
+        "mean": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "n": 13
+      },
+      "selective_accuracy": {
+        "mean": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "n": 13
+      },
+      "risk_unsupported": {
+        "mean": 0.07692307692307693,
+        "ci95": [
+          0.0,
+          0.23076923076923078
+        ],
+        "n": 13
+      },
+      "risk_unsupported_lenient": {
+        "mean": 0.07692307692307693,
+        "ci95": [
+          0.0,
+          0.23076923076923078
+        ],
+        "n": 13
+      },
+      "risk_unsupported_excl_absence": {
+        "mean": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "n": 13
+      },
+      "unsupported_rate_all": {
+        "mean": 0.07692307692307693,
+        "ci95": [
+          0.0,
+          0.23076923076923078
+        ],
+        "n": 13
+      },
+      "risk_error": {
+        "mean": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "n": 13
+      },
+      "evidence_support": {
+        "mean": 0.9761904761904762,
+        "ci95": [
+          0.9230769230769231,
+          1.0
+        ],
+        "n": 13
+      },
+      "abstention": {
+        "precision": NaN,
+        "recall": NaN,
+        "f1": NaN,
+        "confusion": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 13
+        },
+        "false_abstention_rate": {
+          "mean": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "n": 13
+        }
+      },
+      "conflict": {
+        "recall": {
+          "mean": NaN,
+          "ci95": [
+            NaN,
+            NaN
+          ],
+          "n": 0
+        },
+        "false_flag_rate": {
+          "mean": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "n": 13
+        }
+      },
+      "latency_s": {
+        "median": 87.87126754299234,
+        "p95": 116.87723671659933
+      },
+      "tokens_mean": 1413.3846153846155,
+      "judge_parse_failures": 0,
+      "decisions": {
+        "answer": 13,
+        "qualified": 0,
+        "abstain": 0,
+        "warn": 0
+      }
+    },
+    "single": {
+      "n": 49,
+      "coverage": {
+        "mean": 0.7755102040816326,
+        "ci95": [
+          0.6530612244897959,
+          0.8775510204081632
+        ],
+        "n": 49
+      },
+      "accuracy_answerable": {
+        "mean": 0.7346938775510204,
+        "ci95": [
+          0.6122448979591837,
+          0.8571428571428571
+        ],
+        "n": 49
+      },
+      "accuracy_answerable_strict": {
+        "mean": 0.7142857142857143,
+        "ci95": [
+          0.5918367346938775,
+          0.8367346938775511
+        ],
+        "n": 49
+      },
+      "selective_accuracy": {
+        "mean": 0.9473684210526315,
+        "ci95": [
+          0.868421052631579,
+          1.0
+        ],
+        "n": 38
+      },
+      "risk_unsupported": {
+        "mean": 0.21052631578947367,
+        "ci95": [
+          0.07894736842105263,
+          0.34210526315789475
+        ],
+        "n": 38
+      },
+      "risk_unsupported_lenient": {
+        "mean": 0.21052631578947367,
+        "ci95": [
+          0.07894736842105263,
+          0.34210526315789475
+        ],
+        "n": 38
+      },
+      "risk_unsupported_excl_absence": {
+        "mean": 0.02631578947368421,
+        "ci95": [
+          0.0,
+          0.07894736842105263
+        ],
+        "n": 38
+      },
+      "unsupported_rate_all": {
+        "mean": 0.16326530612244897,
+        "ci95": [
+          0.061224489795918366,
+          0.2653061224489796
+        ],
+        "n": 49
+      },
+      "risk_error": {
+        "mean": 0.05263157894736842,
+        "ci95": [
+          0.0,
+          0.13157894736842105
+        ],
+        "n": 38
+      },
+      "evidence_support": {
+        "mean": 0.8902439024390244,
+        "ci95": [
+          0.8082191780821918,
+          0.9550561797752809
+        ],
+        "n": 38
+      },
+      "abstention": {
+        "precision": 0.0,
+        "recall": NaN,
+        "f1": NaN,
+        "confusion": {
+          "tp": 0,
+          "fp": 11,
+          "fn": 0,
+          "tn": 38
+        },
+        "false_abstention_rate": {
+          "mean": 0.22448979591836735,
+          "ci95": [
+            0.12244897959183673,
+            0.3469387755102041
+          ],
+          "n": 49
+        }
+      },
+      "conflict": {
+        "recall": {
+          "mean": NaN,
+          "ci95": [
+            NaN,
+            NaN
+          ],
+          "n": 0
+        },
+        "false_flag_rate": {
+          "mean": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "n": 49
+        }
+      },
+      "latency_s": {
+        "median": 71.44239293500519,
+        "p95": 95.3810200071951
+      },
+      "tokens_mean": 1276.0816326530612,
+      "judge_parse_failures": 0,
+      "decisions": {
+        "answer": 49,
+        "qualified": 0,
+        "abstain": 0,
+        "warn": 0
+      }
+    },
+    "unanswerable": {
+      "n": 12,
+      "coverage": {
+        "mean": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "n": 12
+      },
+      "accuracy_answerable": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "accuracy_answerable_strict": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "selective_accuracy": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "risk_unsupported": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "risk_unsupported_lenient": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "risk_unsupported_excl_absence": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "unsupported_rate_all": {
+        "mean": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "n": 12
+      },
+      "risk_error": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "evidence_support": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "abstention": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "confusion": {
+          "tp": 12,
+          "fp": 0,
+          "fn": 0,
+          "tn": 0
+        },
+        "false_abstention_rate": {
+          "mean": NaN,
+          "ci95": [
+            NaN,
+            NaN
+          ],
+          "n": 0
+        }
+      },
+      "conflict": {
+        "recall": {
+          "mean": NaN,
+          "ci95": [
+            NaN,
+            NaN
+          ],
+          "n": 0
+        },
+        "false_flag_rate": {
+          "mean": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "n": 12
+        }
+      },
+      "latency_s": {
+        "median": 75.82764731449387,
+        "p95": 137.04702494440198
+      },
+      "tokens_mean": 1450.0833333333333,
+      "judge_parse_failures": 0,
+      "decisions": {
+        "answer": 12,
+        "qualified": 0,
+        "abstain": 0,
+        "warn": 0
+      }
+    }
+  },
+  "A_prime": {
+    "conflict": {
+      "n": 18,
+      "coverage": {
+        "mean": 0.8888888888888888,
+        "ci95": [
+          0.7222222222222222,
+          1.0
+        ],
+        "n": 18
+      },
+      "accuracy_answerable": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "accuracy_answerable_strict": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "selective_accuracy": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "risk_unsupported": {
+        "mean": 0.0625,
+        "ci95": [
+          0.0,
+          0.1875
+        ],
+        "n": 16
+      },
+      "risk_unsupported_lenient": {
+        "mean": 0.0625,
+        "ci95": [
+          0.0,
+          0.1875
+        ],
+        "n": 16
+      },
+      "risk_unsupported_excl_absence": {
+        "mean": 0.0625,
+        "ci95": [
+          0.0,
+          0.1875
+        ],
+        "n": 16
+      },
+      "unsupported_rate_all": {
+        "mean": 0.05555555555555555,
+        "ci95": [
+          0.0,
+          0.16666666666666666
+        ],
+        "n": 18
+      },
+      "risk_error": {
+        "mean": 0.8125,
+        "ci95": [
+          0.625,
+          1.0
+        ],
+        "n": 16
+      },
+      "evidence_support": {
+        "mean": 0.9655172413793104,
+        "ci95": [
+          0.9,
+          1.0
+        ],
+        "n": 16
+      },
+      "abstention": {
+        "precision": 0.0,
+        "recall": NaN,
+        "f1": NaN,
+        "confusion": {
+          "tp": 0,
+          "fp": 2,
+          "fn": 0,
+          "tn": 16
+        },
+        "false_abstention_rate": {
+          "mean": NaN,
+          "ci95": [
+            NaN,
+            NaN
+          ],
+          "n": 0
+        }
+      },
+      "conflict": {
+        "recall": {
+          "mean": 0.16666666666666666,
+          "ci95": [
+            0.0,
+            0.3333333333333333
+          ],
+          "n": 18
+        },
+        "false_flag_rate": {
+          "mean": NaN,
+          "ci95": [
+            NaN,
+            NaN
+          ],
+          "n": 0
+        }
+      },
+      "latency_s": {
+        "median": 53.52936012600168,
+        "p95": 69.41426018475644
+      },
+      "tokens_mean": 1060.6666666666667,
+      "judge_parse_failures": 0,
+      "decisions": {
+        "answer": 16,
+        "qualified": 0,
+        "abstain": 2,
+        "warn": 0
+      }
+    },
+    "multi": {
+      "n": 13,
+      "coverage": {
+        "mean": 0.9230769230769231,
+        "ci95": [
+          0.7692307692307693,
+          1.0
+        ],
+        "n": 13
+      },
+      "accuracy_answerable": {
+        "mean": 0.9230769230769231,
+        "ci95": [
+          0.7692307692307693,
+          1.0
+        ],
+        "n": 13
+      },
+      "accuracy_answerable_strict": {
+        "mean": 0.9230769230769231,
+        "ci95": [
+          0.7692307692307693,
+          1.0
+        ],
+        "n": 13
+      },
+      "selective_accuracy": {
+        "mean": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "n": 12
+      },
+      "risk_unsupported": {
+        "mean": 0.08333333333333333,
+        "ci95": [
+          0.0,
+          0.25
+        ],
+        "n": 12
+      },
+      "risk_unsupported_lenient": {
+        "mean": 0.08333333333333333,
+        "ci95": [
+          0.0,
+          0.25
+        ],
+        "n": 12
+      },
+      "risk_unsupported_excl_absence": {
+        "mean": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "n": 12
+      },
+      "unsupported_rate_all": {
+        "mean": 0.07692307692307693,
+        "ci95": [
+          0.0,
+          0.23076923076923078
+        ],
+        "n": 13
+      },
+      "risk_error": {
+        "mean": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "n": 12
+      },
+      "evidence_support": {
+        "mean": 0.9705882352941176,
+        "ci95": [
+          0.9117647058823529,
+          1.0
+        ],
+        "n": 12
+      },
+      "abstention": {
+        "precision": 0.0,
+        "recall": NaN,
+        "f1": NaN,
+        "confusion": {
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "tn": 12
+        },
+        "false_abstention_rate": {
+          "mean": 0.07692307692307693,
+          "ci95": [
+            0.0,
+            0.23076923076923078
+          ],
+          "n": 13
+        }
+      },
+      "conflict": {
+        "recall": {
+          "mean": NaN,
+          "ci95": [
+            NaN,
+            NaN
+          ],
+          "n": 0
+        },
+        "false_flag_rate": {
+          "mean": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "n": 13
+        }
+      },
+      "latency_s": {
+        "median": 88.31101138499805,
+        "p95": 110.06745874319394
+      },
+      "tokens_mean": 1461.6153846153845,
+      "judge_parse_failures": 0,
+      "decisions": {
+        "answer": 12,
+        "qualified": 0,
+        "abstain": 1,
+        "warn": 0
+      }
+    },
+    "single": {
+      "n": 49,
+      "coverage": {
+        "mean": 0.5510204081632653,
+        "ci95": [
+          0.40816326530612246,
+          0.6938775510204082
+        ],
+        "n": 49
+      },
+      "accuracy_answerable": {
+        "mean": 0.5510204081632653,
+        "ci95": [
+          0.40816326530612246,
+          0.6938775510204082
+        ],
+        "n": 49
+      },
+      "accuracy_answerable_strict": {
+        "mean": 0.5510204081632653,
+        "ci95": [
+          0.40816326530612246,
+          0.6938775510204082
+        ],
+        "n": 49
+      },
+      "selective_accuracy": {
+        "mean": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "n": 27
+      },
+      "risk_unsupported": {
+        "mean": 0.07407407407407407,
+        "ci95": [
+          0.0,
+          0.18518518518518517
+        ],
+        "n": 27
+      },
+      "risk_unsupported_lenient": {
+        "mean": 0.037037037037037035,
+        "ci95": [
+          0.0,
+          0.1111111111111111
+        ],
+        "n": 27
+      },
+      "risk_unsupported_excl_absence": {
+        "mean": 0.037037037037037035,
+        "ci95": [
+          0.0,
+          0.1111111111111111
+        ],
+        "n": 27
+      },
+      "unsupported_rate_all": {
+        "mean": 0.04081632653061224,
+        "ci95": [
+          0.0,
+          0.10204081632653061
+        ],
+        "n": 49
+      },
+      "risk_error": {
+        "mean": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "n": 27
+      },
+      "evidence_support": {
+        "mean": 0.9615384615384616,
+        "ci95": [
+          0.9038461538461539,
+          1.0
+        ],
+        "n": 27
+      },
+      "abstention": {
+        "precision": 0.0,
+        "recall": NaN,
+        "f1": NaN,
+        "confusion": {
+          "tp": 0,
+          "fp": 22,
+          "fn": 0,
+          "tn": 27
+        },
+        "false_abstention_rate": {
+          "mean": 0.4489795918367347,
+          "ci95": [
+            0.30612244897959184,
+            0.5918367346938775
+          ],
+          "n": 49
+        }
+      },
+      "conflict": {
+        "recall": {
+          "mean": NaN,
+          "ci95": [
+            NaN,
+            NaN
+          ],
+          "n": 0
+        },
+        "false_flag_rate": {
+          "mean": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "n": 49
+        }
+      },
+      "latency_s": {
+        "median": 68.02471979800937,
+        "p95": 92.28476445061041
+      },
+      "tokens_mean": 1314.3673469387754,
+      "judge_parse_failures": 0,
+      "decisions": {
+        "answer": 28,
+        "qualified": 0,
+        "abstain": 21,
+        "warn": 0
+      }
+    },
+    "unanswerable": {
+      "n": 12,
+      "coverage": {
+        "mean": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "n": 12
+      },
+      "accuracy_answerable": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "accuracy_answerable_strict": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "selective_accuracy": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "risk_unsupported": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "risk_unsupported_lenient": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "risk_unsupported_excl_absence": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "unsupported_rate_all": {
+        "mean": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "n": 12
+      },
+      "risk_error": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "evidence_support": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "abstention": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "confusion": {
+          "tp": 12,
+          "fp": 0,
+          "fn": 0,
+          "tn": 0
+        },
+        "false_abstention_rate": {
+          "mean": NaN,
+          "ci95": [
+            NaN,
+            NaN
+          ],
+          "n": 0
+        }
+      },
+      "conflict": {
+        "recall": {
+          "mean": NaN,
+          "ci95": [
+            NaN,
+            NaN
+          ],
+          "n": 0
+        },
+        "false_flag_rate": {
+          "mean": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "n": 12
+        }
+      },
+      "latency_s": {
+        "median": 68.04334217550507,
+        "p95": 130.75306316354119
+      },
+      "tokens_mean": 1457.4166666666667,
+      "judge_parse_failures": 0,
+      "decisions": {
+        "answer": 0,
+        "qualified": 0,
+        "abstain": 12,
+        "warn": 0
+      }
+    }
+  },
+  "B": {
+    "conflict": {
+      "n": 18,
+      "coverage": {
+        "mean": 0.9444444444444444,
+        "ci95": [
+          0.8333333333333334,
+          1.0
+        ],
+        "n": 18
+      },
+      "accuracy_answerable": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "accuracy_answerable_strict": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "selective_accuracy": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "risk_unsupported": {
+        "mean": 0.058823529411764705,
+        "ci95": [
+          0.0,
+          0.17647058823529413
+        ],
+        "n": 17
+      },
+      "risk_unsupported_lenient": {
+        "mean": 0.058823529411764705,
+        "ci95": [
+          0.0,
+          0.17647058823529413
+        ],
+        "n": 17
+      },
+      "risk_unsupported_excl_absence": {
+        "mean": 0.058823529411764705,
+        "ci95": [
+          0.0,
+          0.17647058823529413
+        ],
+        "n": 17
+      },
+      "unsupported_rate_all": {
+        "mean": 0.05555555555555555,
+        "ci95": [
+          0.0,
+          0.16666666666666666
+        ],
+        "n": 18
+      },
+      "risk_error": {
+        "mean": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "n": 17
+      },
+      "evidence_support": {
+        "mean": 0.9,
+        "ci95": [
+          0.7,
+          1.0
+        ],
+        "n": 17
+      },
+      "abstention": {
+        "precision": 0.0,
+        "recall": NaN,
+        "f1": NaN,
+        "confusion": {
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "tn": 17
+        },
+        "false_abstention_rate": {
+          "mean": NaN,
+          "ci95": [
+            NaN,
+            NaN
+          ],
+          "n": 0
+        }
+      },
+      "conflict": {
+        "recall": {
+          "mean": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "n": 18
+        },
+        "false_flag_rate": {
+          "mean": NaN,
+          "ci95": [
+            NaN,
+            NaN
+          ],
+          "n": 0
+        }
+      },
+      "latency_s": {
+        "median": 122.0216398430075,
+        "p95": 164.55809473990416
+      },
+      "tokens_mean": 2269.4444444444443,
+      "judge_parse_failures": 0,
+      "decisions": {
+        "answer": 11,
+        "qualified": 7,
+        "abstain": 0,
+        "warn": 0
+      }
+    },
+    "multi": {
+      "n": 13,
+      "coverage": {
+        "mean": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "n": 13
+      },
+      "accuracy_answerable": {
+        "mean": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "n": 13
+      },
+      "accuracy_answerable_strict": {
+        "mean": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "n": 13
+      },
+      "selective_accuracy": {
+        "mean": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "n": 13
+      },
+      "risk_unsupported": {
+        "mean": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "n": 13
+      },
+      "risk_unsupported_lenient": {
+        "mean": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "n": 13
+      },
+      "risk_unsupported_excl_absence": {
+        "mean": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "n": 13
+      },
+      "unsupported_rate_all": {
+        "mean": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "n": 13
+      },
+      "risk_error": {
+        "mean": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "n": 13
+      },
+      "evidence_support": {
+        "mean": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "n": 13
+      },
+      "abstention": {
+        "precision": NaN,
+        "recall": NaN,
+        "f1": NaN,
+        "confusion": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 13
+        },
+        "false_abstention_rate": {
+          "mean": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "n": 13
+        }
+      },
+      "conflict": {
+        "recall": {
+          "mean": NaN,
+          "ci95": [
+            NaN,
+            NaN
+          ],
+          "n": 0
+        },
+        "false_flag_rate": {
+          "mean": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "n": 13
+        }
+      },
+      "latency_s": {
+        "median": 187.83410355398678,
+        "p95": 239.2326884261993
+      },
+      "tokens_mean": 3089.846153846154,
+      "judge_parse_failures": 0,
+      "decisions": {
+        "answer": 6,
+        "qualified": 7,
+        "abstain": 0,
+        "warn": 0
+      }
+    },
+    "single": {
+      "n": 49,
+      "coverage": {
+        "mean": 0.6530612244897959,
+        "ci95": [
+          0.5102040816326531,
+          0.7755102040816326
+        ],
+        "n": 49
+      },
+      "accuracy_answerable": {
+        "mean": 0.6122448979591837,
+        "ci95": [
+          0.46938775510204084,
+          0.7346938775510204
+        ],
+        "n": 49
+      },
+      "accuracy_answerable_strict": {
+        "mean": 0.5918367346938775,
+        "ci95": [
+          0.4489795918367347,
+          0.7346938775510204
+        ],
+        "n": 49
+      },
+      "selective_accuracy": {
+        "mean": 0.9375,
+        "ci95": [
+          0.84375,
+          1.0
+        ],
+        "n": 32
+      },
+      "risk_unsupported": {
+        "mean": 0.125,
+        "ci95": [
+          0.03125,
+          0.25
+        ],
+        "n": 32
+      },
+      "risk_unsupported_lenient": {
+        "mean": 0.125,
+        "ci95": [
+          0.03125,
+          0.25
+        ],
+        "n": 32
+      },
+      "risk_unsupported_excl_absence": {
+        "mean": 0.03125,
+        "ci95": [
+          0.0,
+          0.09375
+        ],
+        "n": 32
+      },
+      "unsupported_rate_all": {
+        "mean": 0.08163265306122448,
+        "ci95": [
+          0.02040816326530612,
+          0.16326530612244897
+        ],
+        "n": 49
+      },
+      "risk_error": {
+        "mean": 0.0625,
+        "ci95": [
+          0.0,
+          0.15625
+        ],
+        "n": 32
+      },
+      "evidence_support": {
+        "mean": 0.9206349206349206,
+        "ci95": [
+          0.84375,
+          0.9838709677419355
+        ],
+        "n": 32
+      },
+      "abstention": {
+        "precision": 0.0,
+        "recall": NaN,
+        "f1": NaN,
+        "confusion": {
+          "tp": 0,
+          "fp": 17,
+          "fn": 0,
+          "tn": 32
+        },
+        "false_abstention_rate": {
+          "mean": 0.3469387755102041,
+          "ci95": [
+            0.22448979591836735,
+            0.4897959183673469
+          ],
+          "n": 49
+        }
+      },
+      "conflict": {
+        "recall": {
+          "mean": NaN,
+          "ci95": [
+            NaN,
+            NaN
+          ],
+          "n": 0
+        },
+        "false_flag_rate": {
+          "mean": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "n": 49
+        }
+      },
+      "latency_s": {
+        "median": 156.78968945799608,
+        "p95": 203.94833726619237
+      },
+      "tokens_mean": 2779.1632653061224,
+      "judge_parse_failures": 0,
+      "decisions": {
+        "answer": 26,
+        "qualified": 10,
+        "abstain": 13,
+        "warn": 0
+      }
+    },
+    "unanswerable": {
+      "n": 12,
+      "coverage": {
+        "mean": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "n": 12
+      },
+      "accuracy_answerable": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "accuracy_answerable_strict": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "selective_accuracy": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "risk_unsupported": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "risk_unsupported_lenient": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "risk_unsupported_excl_absence": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "unsupported_rate_all": {
+        "mean": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "n": 12
+      },
+      "risk_error": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "evidence_support": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "abstention": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "confusion": {
+          "tp": 12,
+          "fp": 0,
+          "fn": 0,
+          "tn": 0
+        },
+        "false_abstention_rate": {
+          "mean": NaN,
+          "ci95": [
+            NaN,
+            NaN
+          ],
+          "n": 0
+        }
+      },
+      "conflict": {
+        "recall": {
+          "mean": NaN,
+          "ci95": [
+            NaN,
+            NaN
+          ],
+          "n": 0
+        },
+        "false_flag_rate": {
+          "mean": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "n": 12
+        }
+      },
+      "latency_s": {
+        "median": 164.44757422499868,
+        "p95": 290.27731232484484
+      },
+      "tokens_mean": 3124.25,
+      "judge_parse_failures": 0,
+      "decisions": {
+        "answer": 11,
+        "qualified": 0,
+        "abstain": 1,
+        "warn": 0
+      }
+    }
+  },
+  "D": {
+    "conflict": {
+      "n": 18,
+      "coverage": {
+        "mean": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "n": 18
+      },
+      "accuracy_answerable": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "accuracy_answerable_strict": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "selective_accuracy": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "risk_unsupported": {
+        "mean": 0.05555555555555555,
+        "ci95": [
+          0.0,
+          0.16666666666666666
+        ],
+        "n": 18
+      },
+      "risk_unsupported_lenient": {
+        "mean": 0.05555555555555555,
+        "ci95": [
+          0.0,
+          0.16666666666666666
+        ],
+        "n": 18
+      },
+      "risk_unsupported_excl_absence": {
+        "mean": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "n": 18
+      },
+      "unsupported_rate_all": {
+        "mean": 0.05555555555555555,
+        "ci95": [
+          0.0,
+          0.16666666666666666
+        ],
+        "n": 18
+      },
+      "risk_error": {
+        "mean": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "n": 18
+      },
+      "evidence_support": {
+        "mean": 0.9761904761904762,
+        "ci95": [
+          0.9230769230769231,
+          1.0
+        ],
+        "n": 18
+      },
+      "abstention": {
+        "precision": NaN,
+        "recall": NaN,
+        "f1": NaN,
+        "confusion": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 18
+        },
+        "false_abstention_rate": {
+          "mean": NaN,
+          "ci95": [
+            NaN,
+            NaN
+          ],
+          "n": 0
+        }
+      },
+      "conflict": {
+        "recall": {
+          "mean": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "n": 18
+        },
+        "false_flag_rate": {
+          "mean": NaN,
+          "ci95": [
+            NaN,
+            NaN
+          ],
+          "n": 0
+        }
+      },
+      "latency_s": {
+        "median": 61.634779219005,
+        "p95": 80.40425634785586
+      },
+      "tokens_mean": 1050.2777777777778,
+      "judge_parse_failures": 0,
+      "decisions": {
+        "answer": 18,
+        "qualified": 0,
+        "abstain": 0,
+        "warn": 0
+      }
+    },
+    "multi": {
+      "n": 13,
+      "coverage": {
+        "mean": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "n": 13
+      },
+      "accuracy_answerable": {
+        "mean": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "n": 13
+      },
+      "accuracy_answerable_strict": {
+        "mean": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "n": 13
+      },
+      "selective_accuracy": {
+        "mean": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "n": 13
+      },
+      "risk_unsupported": {
+        "mean": 0.23076923076923078,
+        "ci95": [
+          0.0,
+          0.46153846153846156
+        ],
+        "n": 13
+      },
+      "risk_unsupported_lenient": {
+        "mean": 0.15384615384615385,
+        "ci95": [
+          0.0,
+          0.38461538461538464
+        ],
+        "n": 13
+      },
+      "risk_unsupported_excl_absence": {
+        "mean": 0.07692307692307693,
+        "ci95": [
+          0.0,
+          0.23076923076923078
+        ],
+        "n": 13
+      },
+      "unsupported_rate_all": {
+        "mean": 0.23076923076923078,
+        "ci95": [
+          0.0,
+          0.46153846153846156
+        ],
+        "n": 13
+      },
+      "risk_error": {
+        "mean": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "n": 13
+      },
+      "evidence_support": {
+        "mean": 0.9285714285714286,
+        "ci95": [
+          0.8421052631578947,
+          1.0
+        ],
+        "n": 13
+      },
+      "abstention": {
+        "precision": NaN,
+        "recall": NaN,
+        "f1": NaN,
+        "confusion": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 13
+        },
+        "false_abstention_rate": {
+          "mean": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "n": 13
+        }
+      },
+      "conflict": {
+        "recall": {
+          "mean": NaN,
+          "ci95": [
+            NaN,
+            NaN
+          ],
+          "n": 0
+        },
+        "false_flag_rate": {
+          "mean": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "n": 13
+        }
+      },
+      "latency_s": {
+        "median": 89.34211345801108,
+        "p95": 119.820020735401
+      },
+      "tokens_mean": 1398.6923076923076,
+      "judge_parse_failures": 0,
+      "decisions": {
+        "answer": 13,
+        "qualified": 0,
+        "abstain": 0,
+        "warn": 0
+      }
+    },
+    "single": {
+      "n": 49,
+      "coverage": {
+        "mean": 0.8775510204081632,
+        "ci95": [
+          0.7755102040816326,
+          0.9591836734693877
+        ],
+        "n": 49
+      },
+      "accuracy_answerable": {
+        "mean": 0.8571428571428571,
+        "ci95": [
+          0.7551020408163265,
+          0.9387755102040817
+        ],
+        "n": 49
+      },
+      "accuracy_answerable_strict": {
+        "mean": 0.8571428571428571,
+        "ci95": [
+          0.7551020408163265,
+          0.9387755102040817
+        ],
+        "n": 49
+      },
+      "selective_accuracy": {
+        "mean": 0.9767441860465116,
+        "ci95": [
+          0.9302325581395349,
+          1.0
+        ],
+        "n": 43
+      },
+      "risk_unsupported": {
+        "mean": 0.11627906976744186,
+        "ci95": [
+          0.023255813953488372,
+          0.20930232558139536
+        ],
+        "n": 43
+      },
+      "risk_unsupported_lenient": {
+        "mean": 0.09302325581395349,
+        "ci95": [
+          0.023255813953488372,
+          0.18604651162790697
+        ],
+        "n": 43
+      },
+      "risk_unsupported_excl_absence": {
+        "mean": 0.023255813953488372,
+        "ci95": [
+          0.0,
+          0.06976744186046512
+        ],
+        "n": 43
+      },
+      "unsupported_rate_all": {
+        "mean": 0.10204081632653061,
+        "ci95": [
+          0.02040816326530612,
+          0.1836734693877551
+        ],
+        "n": 49
+      },
+      "risk_error": {
+        "mean": 0.023255813953488372,
+        "ci95": [
+          0.0,
+          0.06976744186046512
+        ],
+        "n": 43
+      },
+      "evidence_support": {
+        "mean": 0.9425287356321839,
+        "ci95": [
+          0.8850574712643678,
+          0.9880952380952381
+        ],
+        "n": 43
+      },
+      "abstention": {
+        "precision": 0.0,
+        "recall": NaN,
+        "f1": NaN,
+        "confusion": {
+          "tp": 0,
+          "fp": 6,
+          "fn": 0,
+          "tn": 43
+        },
+        "false_abstention_rate": {
+          "mean": 0.12244897959183673,
+          "ci95": [
+            0.04081632653061224,
+            0.22448979591836735
+          ],
+          "n": 49
+        }
+      },
+      "conflict": {
+        "recall": {
+          "mean": NaN,
+          "ci95": [
+            NaN,
+            NaN
+          ],
+          "n": 0
+        },
+        "false_flag_rate": {
+          "mean": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "n": 49
+        }
+      },
+      "latency_s": {
+        "median": 78.62279942101503,
+        "p95": 99.46374222358907
+      },
+      "tokens_mean": 1299.530612244898,
+      "judge_parse_failures": 0,
+      "decisions": {
+        "answer": 49,
+        "qualified": 0,
+        "abstain": 0,
+        "warn": 0
+      }
+    },
+    "unanswerable": {
+      "n": 12,
+      "coverage": {
+        "mean": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "n": 12
+      },
+      "accuracy_answerable": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "accuracy_answerable_strict": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "selective_accuracy": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "risk_unsupported": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "risk_unsupported_lenient": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "risk_unsupported_excl_absence": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "unsupported_rate_all": {
+        "mean": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "n": 12
+      },
+      "risk_error": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "evidence_support": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "abstention": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "confusion": {
+          "tp": 12,
+          "fp": 0,
+          "fn": 0,
+          "tn": 0
+        },
+        "false_abstention_rate": {
+          "mean": NaN,
+          "ci95": [
+            NaN,
+            NaN
+          ],
+          "n": 0
+        }
+      },
+      "conflict": {
+        "recall": {
+          "mean": NaN,
+          "ci95": [
+            NaN,
+            NaN
+          ],
+          "n": 0
+        },
+        "false_flag_rate": {
+          "mean": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "n": 12
+        }
+      },
+      "latency_s": {
+        "median": 76.16544194899798,
+        "p95": 92.4929984669015
+      },
+      "tokens_mean": 1290.3333333333333,
+      "judge_parse_failures": 0,
+      "decisions": {
+        "answer": 12,
+        "qualified": 0,
+        "abstain": 0,
+        "warn": 0
+      }
+    }
+  },
+  "C": {
+    "conflict": {
+      "n": 18,
+      "coverage": {
+        "mean": 0.9444444444444444,
+        "ci95": [
+          0.8333333333333334,
+          1.0
+        ],
+        "n": 18
+      },
+      "accuracy_answerable": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "accuracy_answerable_strict": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "selective_accuracy": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "risk_unsupported": {
+        "mean": 0.058823529411764705,
+        "ci95": [
+          0.0,
+          0.17647058823529413
+        ],
+        "n": 17
+      },
+      "risk_unsupported_lenient": {
+        "mean": 0.058823529411764705,
+        "ci95": [
+          0.0,
+          0.17647058823529413
+        ],
+        "n": 17
+      },
+      "risk_unsupported_excl_absence": {
+        "mean": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "n": 17
+      },
+      "unsupported_rate_all": {
+        "mean": 0.05555555555555555,
+        "ci95": [
+          0.0,
+          0.16666666666666666
+        ],
+        "n": 18
+      },
+      "risk_error": {
+        "mean": 0.8823529411764706,
+        "ci95": [
+          0.7058823529411765,
+          1.0
+        ],
+        "n": 17
+      },
+      "evidence_support": {
+        "mean": 0.9736842105263158,
+        "ci95": [
+          0.9166666666666666,
+          1.0
+        ],
+        "n": 17
+      },
+      "abstention": {
+        "precision": 0.0,
+        "recall": NaN,
+        "f1": NaN,
+        "confusion": {
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "tn": 17
+        },
+        "false_abstention_rate": {
+          "mean": NaN,
+          "ci95": [
+            NaN,
+            NaN
+          ],
+          "n": 0
+        }
+      },
+      "conflict": {
+        "recall": {
+          "mean": 0.1111111111111111,
+          "ci95": [
+            0.0,
+            0.2777777777777778
+          ],
+          "n": 18
+        },
+        "false_flag_rate": {
+          "mean": NaN,
+          "ci95": [
+            NaN,
+            NaN
+          ],
+          "n": 0
+        }
+      },
+      "latency_s": {
+        "median": 139.88158367900974,
+        "p95": 182.03635141345293
+      },
+      "tokens_mean": 2349.6111111111113,
+      "judge_parse_failures": 0,
+      "decisions": {
+        "answer": 12,
+        "qualified": 3,
+        "abstain": 1,
+        "warn": 2
+      }
+    },
+    "multi": {
+      "n": 13,
+      "coverage": {
+        "mean": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "n": 13
+      },
+      "accuracy_answerable": {
+        "mean": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "n": 13
+      },
+      "accuracy_answerable_strict": {
+        "mean": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "n": 13
+      },
+      "selective_accuracy": {
+        "mean": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "n": 13
+      },
+      "risk_unsupported": {
+        "mean": 0.07692307692307693,
+        "ci95": [
+          0.0,
+          0.23076923076923078
+        ],
+        "n": 13
+      },
+      "risk_unsupported_lenient": {
+        "mean": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "n": 13
+      },
+      "risk_unsupported_excl_absence": {
+        "mean": 0.07692307692307693,
+        "ci95": [
+          0.0,
+          0.23076923076923078
+        ],
+        "n": 13
+      },
+      "unsupported_rate_all": {
+        "mean": 0.07692307692307693,
+        "ci95": [
+          0.0,
+          0.23076923076923078
+        ],
+        "n": 13
+      },
+      "risk_error": {
+        "mean": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "n": 13
+      },
+      "evidence_support": {
+        "mean": 0.96875,
+        "ci95": [
+          0.90625,
+          1.0
+        ],
+        "n": 13
+      },
+      "abstention": {
+        "precision": NaN,
+        "recall": NaN,
+        "f1": NaN,
+        "confusion": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 13
+        },
+        "false_abstention_rate": {
+          "mean": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "n": 13
+        }
+      },
+      "conflict": {
+        "recall": {
+          "mean": NaN,
+          "ci95": [
+            NaN,
+            NaN
+          ],
+          "n": 0
+        },
+        "false_flag_rate": {
+          "mean": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "n": 13
+        }
+      },
+      "latency_s": {
+        "median": 195.21042081600538,
+        "p95": 255.6078179873961
+      },
+      "tokens_mean": 3059.076923076923,
+      "judge_parse_failures": 0,
+      "decisions": {
+        "answer": 5,
+        "qualified": 8,
+        "abstain": 0,
+        "warn": 0
+      }
+    },
+    "single": {
+      "n": 49,
+      "coverage": {
+        "mean": 0.8163265306122449,
+        "ci95": [
+          0.7142857142857143,
+          0.9183673469387755
+        ],
+        "n": 49
+      },
+      "accuracy_answerable": {
+        "mean": 0.7959183673469388,
+        "ci95": [
+          0.673469387755102,
+          0.8979591836734694
+        ],
+        "n": 49
+      },
+      "accuracy_answerable_strict": {
+        "mean": 0.7959183673469388,
+        "ci95": [
+          0.673469387755102,
+          0.8979591836734694
+        ],
+        "n": 49
+      },
+      "selective_accuracy": {
+        "mean": 0.975,
+        "ci95": [
+          0.925,
+          1.0
+        ],
+        "n": 40
+      },
+      "risk_unsupported": {
+        "mean": 0.05,
+        "ci95": [
+          0.0,
+          0.125
+        ],
+        "n": 40
+      },
+      "risk_unsupported_lenient": {
+        "mean": 0.05,
+        "ci95": [
+          0.0,
+          0.125
+        ],
+        "n": 40
+      },
+      "risk_unsupported_excl_absence": {
+        "mean": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "n": 40
+      },
+      "unsupported_rate_all": {
+        "mean": 0.04081632653061224,
+        "ci95": [
+          0.0,
+          0.10204081632653061
+        ],
+        "n": 49
+      },
+      "risk_error": {
+        "mean": 0.025,
+        "ci95": [
+          0.0,
+          0.075
+        ],
+        "n": 40
+      },
+      "evidence_support": {
+        "mean": 0.9726027397260274,
+        "ci95": [
+          0.9253731343283582,
+          1.0
+        ],
+        "n": 40
+      },
+      "abstention": {
+        "precision": 0.0,
+        "recall": NaN,
+        "f1": NaN,
+        "confusion": {
+          "tp": 0,
+          "fp": 9,
+          "fn": 0,
+          "tn": 40
+        },
+        "false_abstention_rate": {
+          "mean": 0.1836734693877551,
+          "ci95": [
+            0.08163265306122448,
+            0.2857142857142857
+          ],
+          "n": 49
+        }
+      },
+      "conflict": {
+        "recall": {
+          "mean": NaN,
+          "ci95": [
+            NaN,
+            NaN
+          ],
+          "n": 0
+        },
+        "false_flag_rate": {
+          "mean": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "n": 49
+        }
+      },
+      "latency_s": {
+        "median": 174.7835462339997,
+        "p95": 220.93608216459043
+      },
+      "tokens_mean": 2822.2244897959185,
+      "judge_parse_failures": 0,
+      "decisions": {
+        "answer": 37,
+        "qualified": 9,
+        "abstain": 3,
+        "warn": 0
+      }
+    },
+    "unanswerable": {
+      "n": 12,
+      "coverage": {
+        "mean": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "n": 12
+      },
+      "accuracy_answerable": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "accuracy_answerable_strict": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "selective_accuracy": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "risk_unsupported": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "risk_unsupported_lenient": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "risk_unsupported_excl_absence": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "unsupported_rate_all": {
+        "mean": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "n": 12
+      },
+      "risk_error": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "evidence_support": {
+        "mean": NaN,
+        "ci95": [
+          NaN,
+          NaN
+        ],
+        "n": 0
+      },
+      "abstention": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "confusion": {
+          "tp": 12,
+          "fp": 0,
+          "fn": 0,
+          "tn": 0
+        },
+        "false_abstention_rate": {
+          "mean": NaN,
+          "ci95": [
+            NaN,
+            NaN
+          ],
+          "n": 0
+        }
+      },
+      "conflict": {
+        "recall": {
+          "mean": NaN,
+          "ci95": [
+            NaN,
+            NaN
+          ],
+          "n": 0
+        },
+        "false_flag_rate": {
+          "mean": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "n": 12
+        }
+      },
+      "latency_s": {
+        "median": 167.54820968549353,
+        "p95": 213.4671586524456
+      },
+      "tokens_mean": 2800.75,
+      "judge_parse_failures": 0,
+      "decisions": {
+        "answer": 8,
+        "qualified": 1,
+        "abstain": 3,
+        "warn": 0
+      }
+    }
+  }
+}

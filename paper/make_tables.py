@@ -123,8 +123,8 @@ def main_table() -> None:
     main = js(RES / "metrics/main.json")
     if not main:
         return print("  skip main_table: no results/metrics/main.json")
-    head = ("Config & Coverage & Accuracy ($Q_a$) & Risk$_{\\mathrm{unsup}}$ & Risk$_{\\mathrm{err}}$ & "
-            "Support & Abst.\\ F1 & False abst. & Latency (s) \\\\")
+    head = ("Config & Coverage & Accuracy ($Q_a$) & Risk$_{\\mathrm{unsup}}$ & Risk$_{\\mathrm{unsup}}^{\\neg\\mathrm{abs}}$ & "
+            "Risk$_{\\mathrm{err}}$ & Support & Abst.\\ F1 & False abst. & Latency (s) \\\\")
     rows = []
     for c in ORDER:
         if c not in main:
@@ -132,15 +132,42 @@ def main_table() -> None:
         m = main[c]
         rows.append(" & ".join([
             NAMES[c], pct(m["coverage"]), pct(m["accuracy_answerable"]), pct(m["risk_unsupported"]),
-            pct(m["risk_error"]), pct(m["evidence_support"]),
+            pct(m["risk_unsupported_excl_absence"]), pct(m["risk_error"]), pct(m["evidence_support"]),
             "--" if m["abstention"]["f1"] != m["abstention"]["f1"] else f"{m['abstention']['f1']:.2f}",
             pct(m["abstention"]["false_abstention_rate"], ci=False),
             f"{m['latency_s']['median']:.0f} / {m['latency_s']['p95']:.0f}"]) + " \\\\")
-    write("main_table", "\\footnotesize\n\\setlength{\\tabcolsep}{4pt}\n\\begin{tabular}{@{}lcccccccc@{}}\n\\toprule\n"
+    write("main_table", "\\footnotesize\n\\setlength{\\tabcolsep}{4pt}\n\\begin{tabular}{@{}lccccccccc@{}}\n\\toprule\n"
           + head + "\n\\midrule\n" + "\n".join(rows) + "\n\\bottomrule\n\\end{tabular}\n\n"
           "\\smallskip{\\scriptsize Values in \\% with 95\\% bootstrap CIs. Accuracy counts correct and partially "
-          "correct answers over all answerable questions; risks are over answered questions; latency is median / "
-          "95th percentile per question.}")
+          "correct answers over all answerable questions; risks are over answered questions; "
+          "Risk$_{\\mathrm{unsup}}^{\\neg\\mathrm{abs}}$ ignores sentences stating that the passages lack "
+          "something (Section~\\ref{sec:e5}); latency is median / 95th percentile per question.}")
+
+
+def e5_table() -> None:
+    e5 = (js(RES / "metrics/e5_agreement.json") or {}).get("human")
+    if not e5:
+        return print("  skip e5_table: no human E5 labels")
+
+    def block(title: str, s: dict) -> list[str]:
+        out = [f"\\multicolumn{{4}}{{@{{}}l}}{{\\emph{{{title} (n = {s['n_sentences']})}}}} \\\\"]
+        for name in ("validator", "judge"):
+            r = s[name]
+            k = r["kappa_binary"]
+            def num(x: float) -> str:
+                return f"{x:.2f}".replace("-", "$-$")
+            out.append(f"{name.capitalize()} & {pct(r['accuracy_binary'])} & {num(k['mean'])} "
+                       f"{{\\scriptsize[{num(k['ci95'][0])}, {num(k['ci95'][1])}]}} & {pct(r['detect_recall'])} \\\\")
+        return out
+
+    rows = block("All sampled sentences", e5)
+    if "excluding_absence_statements" in e5:
+        rows += ["\\midrule"] + block("Without absence statements", e5["excluding_absence_statements"])
+    write("e5_table", "\\footnotesize\n\\setlength{\\tabcolsep}{4pt}\n\\begin{tabular}{@{}lccc@{}}\n\\toprule\n"
+          "Checker & Accuracy & $\\kappa$ & Catches \\\\\n\\midrule\n" + "\n".join(rows) + "\n\\bottomrule\n\\end{tabular}\n\n"
+          "\\smallskip{\\scriptsize Binary view: supported vs.\\ not supported. Accuracy and Catches (share of the "
+          "sentences the author labelled not supported that the checker also flags) in \\% with 95\\% CIs that "
+          "resample questions.}")
 
 
 def risk_coverage_figure() -> None:
@@ -151,7 +178,7 @@ def risk_coverage_figure() -> None:
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     FIG.mkdir(parents=True, exist_ok=True)
-    fig, ax = plt.subplots(figsize=(3.4, 2.4))
+    fig, ax = plt.subplots(figsize=(3.4, 2.5))
     for c, st in (("B", "-"), ("C", "--")):
         if c in rc["curves"]:
             cur = rc["curves"][c]["unsupported"]
@@ -161,9 +188,10 @@ def risk_coverage_figure() -> None:
         ax.plot(100 * p["coverage"], 100 * p["risk_unsupported"], "o", ms=4)
         ax.annotate(NAMES[c], (100 * p["coverage"], 100 * p["risk_unsupported"]), fontsize=7,
                     xytext=(3, 3), textcoords="offset points")
-    ax.set_xlabel("Coverage (%)"); ax.set_ylabel("Unsupported-answer risk (%)")
-    ax.grid(alpha=0.3); ax.legend(fontsize=7, frameon=False)
-    fig.tight_layout(); fig.savefig(FIG / "risk_coverage.pdf"); plt.close(fig)
+    ax.set_xlabel("Coverage (%)"); ax.set_ylabel("Unsupported risk (%)")
+    ax.grid(alpha=0.3)
+    ax.legend(fontsize=7, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.24), ncol=2)
+    fig.tight_layout(); fig.savefig(FIG / "risk_coverage.pdf", bbox_inches="tight"); plt.close(fig)
     print("  wrote figures/risk_coverage.pdf")
 
 
@@ -172,4 +200,5 @@ if __name__ == "__main__":
     testset_table()
     e1_table()
     main_table()
+    e5_table()
     risk_coverage_figure()

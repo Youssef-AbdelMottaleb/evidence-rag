@@ -743,8 +743,9 @@ def s_e1(d: Deck):
 
 
 def s_main(d: Deck):
-    s = d.slide("RQ2 · Does checking reduce unsupported answers, and at what coverage?")
+    s = d.slide("RQ2 · The check halves measured risk but costs correct answers")
     m = js(RES / "metrics/main.json")
+    pt = js(RES / "metrics/paired_tests.json") or {}
     if not m:
         pending(s, MX, 1.7, W - 2 * MX, 4.5, "results/metrics/main.json",
                 "coverage, accuracy on answerable questions and unsupported-answer risk for A, A′, B, D and C side "
@@ -755,7 +756,8 @@ def s_main(d: Deck):
     cd = CategoryChartData()
     cd.categories = [CFG_NAMES[c] for c in cfgs]
     series = (("coverage", "Coverage", "1F618D"), ("accuracy_answerable", "Accuracy (answerable)", SUP),
-              ("risk_unsupported", "Unsupported-answer risk", CONTRA))
+              ("risk_unsupported", "Unsupported-answer risk", CONTRA),
+              ("risk_unsupported_excl_absence", "Risk without absence statements", "AAB7B8"))
     for key, lab, _ in series:
         cd.add_series(lab, [round(100 * m[c][key]["mean"], 1) for c in cfgs])
     gf = s.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(MX), Inches(1.5), Inches(8.2), Inches(5.0), cd)
@@ -776,12 +778,25 @@ def s_main(d: Deck):
     for c in cfgs:
         f1 = m[c]["abstention"]["f1"]
         rows.append([CFG_NAMES[c], "–" if f1 != f1 else f"{f1:.2f}", f"{m[c]['latency_s']['median']:.0f} s"])
-    table(s, MX + 8.6, 1.7, W - 2 * MX - 8.6, rows, [1.2, 1.3, 1.43], size=13, row_h=0.48)
-    text(s, MX + 8.6, 1.7 + 0.48 * len(rows) + 0.2, W - 2 * MX - 8.6, 1.0,
-         "Latency: median per question, retrieval plus all model calls. CIs in the paper (Table III).",
-         size=12, color=MUTED)
-    notes(s, "[Write after reading results/metrics/main.json and paired_tests.json: which differences are "
-             "significant, and what the check costs in coverage and latency.]")
+    table(s, MX + 8.6, 1.6, W - 2 * MX - 8.6, rows, [1.2, 1.3, 1.43], size=13, row_h=0.42)
+    ab = pt.get("A_vs_B", {})
+    if ab:
+        def pv(x: float) -> str:
+            return "p < 0.001" if x < 0.001 else f"p = {x:.3f}"
+        boxed_text(s, MX + 8.6, 4.3, W - 2 * MX - 8.6, 2.1, (
+            [("A → B (paired): ", {"bold": True})],
+            f"{ab['unsupported']['only_first']} fewer unsupported answers ({pv(ab['unsupported']['p_value'])})",
+            f"{ab['acceptable']['only_first']} fewer correct answers ({pv(ab['acceptable']['p_value'])})",
+            "Without absence statements: no difference"), size=13, pad=0.15)
+    notes(s, """Here are the end-to-end results. Baseline RAG, A, gives an answer with at least one sentence the judge
+    does not call supported 16 percent of the time. The check in B halves that to 8 percent, and the paired test is
+    significant: six questions improve and none get worse. But it also costs seven correct answers, so accuracy on
+    answerable questions drops from 79 to 69 percent. The prompt-only control A-prime gets the same risk by simply
+    declining more, and it loses even more correct answers. Hybrid retrieval is the clear win: D is the most
+    accurate, and C, hybrid plus the check, has the lowest risk at 84 percent accuracy. The grey bars are the
+    important caveat, which I explain on the next slide: if you ignore sentences that say 'the passages do not
+    mention X', the risk is 1 to 4 percent everywhere and no configuration differs. The check also more than doubles
+    latency, from about 72 to 157 seconds per question on this laptop.""")
 
 
 def s_rc(d: Deck):
@@ -813,6 +828,7 @@ def s_rc(d: Deck):
     gridlines(ch.value_axis)
     ch.value_axis.minimum_scale, ch.category_axis.minimum_scale = 0, 0
     ch.category_axis.maximum_scale = 100
+    ch.category_axis.minimum_scale = 40
     ch.value_axis.has_title = ch.category_axis.has_title = True
     ch.value_axis.axis_title.text_frame.text = "Unsupported-answer risk (%)"
     ch.category_axis.axis_title.text_frame.text = "Coverage (%)"
@@ -828,15 +844,22 @@ def s_rc(d: Deck):
             ser.marker.format.fill.solid()
             ser.marker.format.fill.fore_color.rgb = rgb(col)
     text(s, MX + 9.0, 1.7, W - 2 * MX - 9.0, 4.5, (
-        [("How to read it: ", {"bold": True}), ("each point is a threshold τ. Moving left, the system answers less "
-                                                "and, if the check works, is wrong less often.", {})],
+        [("How to read it: ", {"bold": True}), ("each step is a threshold τ. Moving left, the system answers less "
+                                                "and, if the score ranked answers well, risk would fall.", {})],
+        [("What happens: ", {"bold": True}), ("withholding answers with no supported sentence helps; a stricter τ "
+                                              "only lowers coverage.", {})],
         [("Lower and further right is better.", {"bold": True})]), size=15, space_after=12)
-    notes(s, "[Write after reading results/metrics/risk_coverage.json: where B and C sit relative to A and A′, and "
-             "which τ gives the best trade-off.]")
+    notes(s, """This is the risk-coverage view. Each step is a value of the threshold tau, applied by withholding answers
+    whose support score is below it. If the support score were a good signal, the curves would fall as we move left.
+    They don't: for B, withholding answers with no supported sentence takes the risk from 16 to 11 percent, but
+    going all the way to tau equal to one only cuts coverage to 42 percent, and the risk is still about 13 percent.
+    C's curve lies below B's, with an area under the curve of 0.090 against 0.123, because hybrid retrieval
+    gives better answers to start with. The operating points of B and C are below their curves because the policy
+    also qualifies answers by deleting flagged sentences, and that, not abstention, gives the last few points.""")
 
 
 def s_e5(d: Deck):
-    s = d.slide("RQ3 · Abstention, conflicts, and how far to trust the checkers")
+    s = d.slide("RQ3 and E5 · Abstention works, conflicts fail, and the checkers miss errors")
     m = js(RES / "metrics/main.json")
     e5 = js(RES / "metrics/e5_agreement.json")
     half = (W - 2 * MX - 0.5) / 2
@@ -864,15 +887,32 @@ def s_e5(d: Deck):
                          f"{100 * r['detect_recall']['mean']:.0f}%"])
         text(s, x, 1.6, half, 0.4, f"Checkers vs. human labels (n = {ref['n_sentences']} sentences)",
              size=16, bold=True)
-        table(s, x, 2.1, half, rows, [1.6, 1.3, 2.3, half - 5.2], size=13, row_h=0.5)
-        text(s, x, 3.9, half, 1.2, "Binary: supported vs. not. \"Catches\": share of not-supported sentences the "
+        table(s, x, 2.1, half, rows, [1.45, 1.2, 2.05, half - 4.7], size=13, row_h=0.5)
+        text(s, x, 3.65, half, 0.8, "Binary: supported vs. not. \"Catches\": share of not-supported sentences the "
              "checker flags. Labels by the author, blind to both checkers.", size=12, color=MUTED)
+        ab = ref.get("absence_statements")
+        ex = ref.get("excluding_absence_statements")
+        if ab and ex:
+            jc = ab["judge_label_counts"]
+            boxed_text(s, x, 4.55, half, 1.45, (
+                [("The judge's blind spot. ", {"bold": True}),
+                 (f"Of {ab['n']} true \"the passages do not mention X\" sentences, it called "
+                  f"{jc.get('contradicted', 0)} contradicted. Of the other {ex['n_sentences']} sentences it called "
+                  f"{ex['judge']['predicted_label_counts'].get('supported', 0)} supported, catching none of the "
+                  f"errors I found.", {})],), size=14, pad=0.2)
     else:
         pending(s, x, 1.6, half, 4.6, "results/metrics/e5_agreement.json",
                 "accuracy and Cohen's κ of the validator and of the judge against human labels of "
                 "150 answer sentences.")
-    notes(s, "[Write after the E5 labels and metrics: how well the system declines unanswerable questions and "
-             "flags conflicts, and how much the validator and judge can be trusted.]")
+    notes(s, """On the left: every configuration declines all twelve unanswerable questions, even the baseline, so
+    abstention recall is 100 percent everywhere and precision only reflects false abstentions on answerable
+    questions. Conflicts are the failure: out of 18 conflict questions, the best configuration reports the conflict
+    in three. On the right is E5. I labelled 150 answer sentences myself, without seeing either checker's labels.
+    The validator agrees with me barely above chance, kappa 0.06, and catches 7 of the 29 sentences I judged not
+    fully supported. The judge is worse than chance. The reason is in the box: it calls true statements like 'the
+    passages do not mention X' contradicted, and calls almost everything else supported. So the judge's risk numbers
+    mostly count those statements, which is why the risk reduction on the previous slide disappears once they are
+    removed.""")
 
 
 def s_conclusion(d: Deck):
@@ -882,23 +922,39 @@ def s_conclusion(d: Deck):
     box(s, MX, 1.6, half, 4.8)
     text(s, MX + 0.3, 1.85, half - 0.6, 0.4, "What we found", size=18, bold=True)
     if m:
-        text(s, MX + 0.3, 2.45, half - 0.6, 3.8, "[Write from the final results.]", size=15, color=PENDING, bold=True)
+        text(s, MX + 0.3, 2.45, half - 0.6, 3.8, (
+            [("Retrieval matters most: ", {"bold": True}),
+             (f"hybrid retrieval gave the most accurate systems ({100 * m['D']['accuracy_answerable']['mean']:.0f}% "
+              f"for D vs. {100 * m['A']['accuracy_answerable']['mean']:.0f}% for A).", {})],
+            [("The check halves measured risk ", {"bold": True}),
+             (f"({100 * m['A']['risk_unsupported']['mean']:.0f}% → {100 * m['B']['risk_unsupported']['mean']:.0f}%), "
+              "as a prompt alone does, but loses correct answers and doubles latency.", {})],
+            [("4B checkers miss most errors: ", {"bold": True}),
+             ("the gains come from deleting true statements about missing information.", {})],
+            [("Conflicts are rarely reported: ", {"bold": True}),
+             (f"at most {max(round(18 * m[c]['conflict']['recall']['mean']) for c in m)} of 18 questions.", {})]),
+            size=15, space_after=12)
     else:
         text(s, MX + 0.3, 2.45, half - 0.6, 3.8, "[pending] Written from the final results.", size=15,
              color=PENDING, bold=True)
     x = MX + half + 0.5
     text(s, x, 1.85, half, 0.4, "Next steps", size=18, bold=True)
-    fw = ["Larger generators and validators, to see whether the benefit shrinks",
-          "A second annotator for the test set and the E5 labels",
-          "Real-world conflicts instead of injected notes",
-          "An NLI or fine-tuned validator to cut the extra call's latency",
-          "Per-question-type thresholds learned on held-out data"]
+    fw = ["Larger or NLI-based validators that catch content errors",
+          "Validate every LLM judge against human labels before trusting it",
+          "Compare passages explicitly to surface conflicts",
+          "Tune fusion weights: BM25 alone retrieved best",
+          "Real-world conflicts instead of injected notes"]
     for i, f in enumerate(fw):
         y = 2.45 + i * 0.78
         circle(s, x, y + 0.04, 0.42, str(i + 1), size=13)
         text(s, x + 0.6, y, half - 0.6, 0.7, f, size=15, anchor=MSO_ANCHOR.MIDDLE)
-    notes(s, "[Summarise the answers to RQ1–RQ4 in one sentence each once the results are in.] Future work: test "
-             "larger models, add a second annotator, use real conflicts, and make the check cheaper.")
+    notes(s, """To sum up. RQ1: hybrid retrieval finds the gold evidence more often than dense retrieval and gives the
+    most accurate systems. RQ2: the post-hoc check halves the measured unsupported-answer risk, but a simple prompt
+    does the same, and both lose correct answers. RQ3: unanswerable questions are declined, conflicts are not
+    detected. RQ4: the check doubles latency, and a stricter threshold does not buy lower risk. The main lesson comes
+    from the human labels: with 4B models, neither the validator nor the judge catches unsupported content, so the
+    measured gains are mostly an artefact of how the judge treats 'the passages do not say' sentences. Next steps are
+    stronger validators, checking every judge against human labels, and an explicit step for conflicts.""")
 
 
 def s_refs(d: Deck):

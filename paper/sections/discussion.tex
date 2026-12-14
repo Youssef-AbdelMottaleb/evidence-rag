@@ -1,0 +1,16 @@
+\textbf{A 4B checker is too weak to act on.} The validator agrees with a human barely above
+chance, so the policy removes the wrong things: B loses seven correct answers, and its lower risk
+comes from deleting statements about missing information, not hallucinated content. Beyond
+withholding answers with no supported sentence, a stricter threshold does not lower risk.
+
+\textbf{The judge decides what the metrics say.} A judge of the same size labelled almost every
+content sentence supported and penalised honest statements that the passages lack an answer.
+Its faithfulness scores reward a system for not saying ``the passages do not mention'' and miss
+the errors a reader cares about. As ARES~\cite{saadfalcon2024ares} recommends, a judge must be
+checked against human labels before its scores are reported; here that check changed the
+conclusion.
+
+\textbf{Retrieval is the dependable lever.} The hybrid configurations were the most accurate, and
+E1 suggests more is available, since BM25 alone found gold evidence more often than the fused
+list. Conflicts were neither reported by the generator nor caught by the validator, even when
+both were told to look for them; they need an explicit comparison of the passages.

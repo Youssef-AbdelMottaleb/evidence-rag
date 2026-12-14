@@ -68,3 +68,10 @@
 - 2026-12-14: Youssef reviewed the seven flagged labels and adopted all seven changes as his own;
   they were written into `human_labels.jsonl` at his instruction. The paper states that the E5
   labels were assigned by hand by the author.
+- 2026-12-14: full run finished (5 x 92 records, 0 errors, 0 judge parse failures). Analysis-only
+  additions after the judge phase (no prompt, model, config or test-set change): `states_absence`
+  rule in `eval/metrics.py` for sentences stating that the passages lack information, used for
+  `risk_unsupported_excl_absence`, the `unsupported_content` paired test and the E5
+  `absence_statements` breakdown, because E5 showed the judge labelling such true statements
+  "contradicted". Reported in the paper as a post-hoc sensitivity analysis. E5 table added to
+  `paper/make_tables.py`.

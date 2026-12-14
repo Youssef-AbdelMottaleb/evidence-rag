@@ -292,7 +292,10 @@ reference answer. Then
 \mathrm{Support}&=\frac{\#\,\text{supported sentences in }S}{\#\,\text{sentences in }S}.
 \end{align}
 Risk uses $|S|$ as its denominator on purpose: with $|Q|$, abstaining on everything would look
-perfect. For a conflict question, an answer counts as correct only if it reports the conflict.
+perfect. Correct includes answers the judge grades partially correct (counting only fully correct
+answers changes no configuration by more than one question). $\mathrm{Risk}_{\mathrm{err}}$ is the
+share of answered questions whose answer is not correct; an answered unanswerable question is an
+error, and a conflict answer is correct only if it reports the conflict.
 Abstention quality treats $Q_u$ as the positive class (precision, recall, F1), and we report the
 false-abstention rate on $Q_a$. Retrieval quality is Recall@$k$ of the gold passages and mean
 reciprocal rank. Latency is the median and 95th percentile of retrieval plus model time per
@@ -341,8 +344,15 @@ of all configurations. Lower and further right is better.}
 \label{fig:rc}
 \end{figure}
 
-\subsection{Validator and judge reliability (E5)}
+\subsection{Validator and judge reliability (E5)}\label{sec:e5}
 \txt{e5_text}
+\begin{table}[t]
+\centering
+\caption{Agreement of the validator and the judge with the author's labels on answer sentences of
+B and C.}
+\label{tab:e5}
+\gen{e5_table}
+\end{table}
 
 % ======================================================================
 \section{Discussion}

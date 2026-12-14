@@ -1,0 +1,7 @@
+The check doubles the cost: median latency rises from 72\,s (A) to 157\,s (B) and from 77\,s (D)
+to 174\,s (C), and mean tokens per question from 1{,}267 to 2{,}768 (A to B). Fig.~\ref{fig:rc}
+sweeps $\tau$, withholding answers whose support score is below it. For B, withholding answers
+with no supported sentence lowers unsupported risk from 16.2\% to 11.1\% (69\% coverage), but a
+stricter threshold does not lower it further: it is 12.8\% at $\tau=1$ (42\% coverage), while error
+risk grows from 26.5\% to 30.8\%. C behaves alike (AURC 0.090, against 0.123 for B). At B's
+coverage of 67.4\%, qualification lowers the risk from 11.3\% (withholding alone) to 8.1\%.

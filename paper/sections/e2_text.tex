@@ -1,0 +1,22 @@
+Table~\ref{tab:main} gives the main results. Of the answers of baseline RAG (A), 16.2\% contain a
+sentence the judge does not label supported. The check in B halves this risk: six questions are
+unsupported under A but not under B, none the reverse (exact McNemar $p=0.031$). The price is
+correctness: seven questions answered correctly by A are not by B, none the reverse ($p=0.016$),
+so accuracy falls from 79.0\% to 69.4\% (B showed 54 answers, qualified 24, withheld 14). The
+prompt-only control A$'$ reaches a similar risk (7.3\%) by declining more: it answers 13 fewer
+questions than A ($p<0.001$) and loses ten correct answers while gaining two ($p=0.039$). B and A$'$
+do not differ significantly in unsupported (4 vs.\ 5 discordant, $p=1.0$) or correct answers
+(5 vs.\ 6, $p=1.0$).
+
+Hybrid retrieval helps on both axes: D is more accurate than A (88.7\% vs.\ 79.0\%; 8 vs.\ 3,
+$p=0.23$), and C has the lowest risk (5.7\%) at 83.9\% accuracy, significantly above B (15 vs.\ 4,
+$p=0.019$). From D to C the check removes five unsupported answers and adds none ($p=0.063$).
+Error risk varies less (22.9--30.6\%): 81--100\% of answered conflict questions are errors,
+against at most 6\% of answered single-passage questions.
+
+These risks rest on the judge's labels, and E5 shows that the judge marks many true
+\emph{absence statements}---sentences saying that the passages lack some information---as
+contradicted. Ignoring them ($\mathrm{Risk}_{\mathrm{unsup}}^{\neg\mathrm{abs}}$), the risk is
+1.4--3.6\% in every configuration and no paired difference remains (all $p=1.0$); the six
+questions separating A from B differ only in absence statements, which the policy deletes when it
+qualifies an answer.
