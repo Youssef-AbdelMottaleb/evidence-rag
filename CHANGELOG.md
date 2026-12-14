@@ -117,3 +117,6 @@
   judge phase rebuild the text when it is missing. All metrics are unchanged. The paper's
   reproducibility note and slides 1 and 19 link to the repository. README: the judge is from a
   different family, not larger; author check, k = 10 run and passage text documented.
+- 2026-12-15: E5 wording. The consistency check behind the seven label revisions (14 Dec) listed each
+  disagreement with the reference labels next to the validator's label, so the paper (Statistics
+  paragraph) and slide 15 now add that seven labels were revised after a consistency check.

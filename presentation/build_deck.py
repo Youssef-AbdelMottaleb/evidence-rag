@@ -1011,7 +1011,7 @@ def s_e5(d: Deck):
              size=16, bold=True)
         table(s, x, 2.1, half, rows, [1.45, 1.2, 2.05, half - 4.7], size=13, row_h=0.5)
         text(s, x, 3.65, half, 0.8, "Binary: supported vs. not. \"Catches\": share of not-supported sentences the "
-             "checker flags. Labels by the author, blind to both checkers.", size=12, color=MUTED)
+             "checker flags. Labels by the author, blind to both checkers; seven revised after a consistency check.", size=12, color=MUTED)
         ab = ref.get("absence_statements")
         ex = ref.get("excluding_absence_statements")
         if ab and ex:
@@ -1029,7 +1029,7 @@ def s_e5(d: Deck):
     notes(s, """On the left: every configuration declines all twelve unanswerable questions, even the baseline, so
     abstention recall is 100 percent everywhere and precision only reflects false abstentions on answerable
     questions. Conflicts are the failure: out of 18 conflict questions, the best configuration reports the conflict
-    in three. On the right is E5. I labelled 150 answer sentences myself, without seeing either checker's labels.
+    in three. On the right is E5. I labelled 150 answer sentences myself, without seeing either checker's labels, and revised seven after a consistency check.
     The validator agrees with me barely above chance, kappa 0.06, and catches 7 of the 29 sentences I judged not
     fully supported. The judge is worse than chance. The reason is in the box: it calls true statements like 'the
     passages do not mention X' contradicted, and calls almost everything else supported. So the judge's risk numbers
