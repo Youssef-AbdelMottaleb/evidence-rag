@@ -21,7 +21,7 @@ from pathlib import Path
 from src.config import load_config
 from src.prompts import SUPPORT_DEFINITIONS
 
-from .testset import read_jsonl
+from .testset import read_jsonl, with_passages
 
 KEYS = {"s": "supported", "p": "partially_supported", "u": "unsupported", "c": "contradicted"}
 
@@ -34,7 +34,7 @@ def e5_sample(cfg: dict, n: int) -> list[dict]:
     pool = []
     for c in ("B", "C"):
         # system-phase outputs: labelling can start while the judge phase is still running
-        for r in read_jsonl(res / "runs" / "system" / f"{c}.jsonl"):
+        for r in with_passages(read_jsonl(res / "runs" / "system" / f"{c}.jsonl"), cfg):
             if r["generation_sentences"] and r.get("validation") and r["validation"].get("parse_ok"):
                 pool.append(r)
     rng = random.Random(cfg["eval"]["seed"])

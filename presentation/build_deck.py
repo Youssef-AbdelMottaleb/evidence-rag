@@ -338,6 +338,15 @@ def model_names():
 
 
 # ---------------------------------------------------------------- slides
+REPO_URL = "https://github.com/Youssef-AbdelMottaleb/evidence-rag"
+
+
+def link(tb, url: str = REPO_URL) -> None:
+    """Open the URL when the text box is clicked; a shape link keeps the text colour (a run link would
+    take the theme's dark hyperlink colour, unreadable on the dark slides)."""
+    tb.click_action.hyperlink.address = url
+
+
 def s_title(d: Deck):
     s = d.slide("Evidence-Aware Answering and Abstention\vfor Reliable Retrieval-Augmented Generation",
                 dark=True, footer=False)
@@ -352,9 +361,11 @@ def s_title(d: Deck):
     text(s, MX + 0.3, 4.45, 11, 0.6,
          "Check every answer sentence against its evidence, then answer, qualify, abstain or warn",
          size=20, color="D5DBE1", italic=True)
-    text(s, MX + 0.3, 5.6, 11, 1.1, ("Youssef Abdel Mottaleb",
+    text(s, MX + 0.3, 5.4, 11, 1.1, ("Youssef Abdel Mottaleb",
                                      "CSCE 5261  ·  The American University in Cairo  ·  15 December 2026"),
          size=16, color="AEB6BF", space_after=4)
+    link(text(s, MX + 0.3, 6.35, 11, 0.4, "Code and data: " + REPO_URL.removeprefix("https://"),
+              size=14, color="AEB6BF"))
     notes(s, """Good morning. My project asks a simple question: when a retrieval-augmented system answers,
     can we check each sentence of the answer against the passages it retrieved, and refuse or qualify the answer
     when the evidence is not there? The four colored labels are the validator's vocabulary, and they will come back
@@ -1098,12 +1109,13 @@ def s_qa(d: Deck):
     s.shapes.title.top = Inches(2.6)
     for r in s.shapes.title.text_frame.paragraphs[0].runs:
         r.font.size = Pt(44)
-    text(s, MX, 3.7, 10, 0.6, "Code, prompts, test set and logs are in the project repository",
-         size=16, color="AEB6BF")
+    text(s, MX, 3.6, 10, 0.5, "Code, prompts, test set and logs:", size=16, color="AEB6BF")
+    link(text(s, MX, 4.0, 11, 0.5, REPO_URL.removeprefix("https://"), size=20, bold=True, color=WHITE))
     x = MX
     for lbl, col in (("answer", ANSWER), ("qualify", QUALIFY), ("abstain", ABSTAIN), ("warn", WARN)):
-        x += chip(s, x, 4.6, lbl, col, w=1.4, size=14) + 0.2
-    notes(s, "Thank you. Happy to take questions.")
+        x += chip(s, x, 4.9, lbl, col, w=1.4, size=14) + 0.2
+    notes(s, "Thank you. Everything, the code, prompts, test set and logs, is on GitHub at "
+             "github.com/Youssef-AbdelMottaleb/evidence-rag. Happy to take questions.")
 
 
 def main() -> None:

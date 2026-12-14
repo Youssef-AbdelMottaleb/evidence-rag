@@ -29,7 +29,10 @@ due **Tuesday 15 December 2026**. These experiments produce every number the pap
 4. **Keep keys out of files.** Models run through Ollama (`models.backend: ollama`), which needs no key.
    If the `anthropic` backend is ever used, read `ANTHROPIC_API_KEY` from the environment only; never
    print it, write it to a file or commit it.
-5. **Don't commit or share the corpus PDFs.** `scripts/download_corpus.py` reproduces the corpus.
+5. **Don't commit or share the corpus PDFs, or their text.** `scripts/download_corpus.py` reproduces
+   the corpus. The repository is public (15 Dec): run logs are committed without `passages_text`, so
+   run `python scripts/strip_passages.py <new run folders>` before committing new runs, and
+   `python scripts/strip_passages.py --check results` must report 0.
 6. If a model in `config.yaml` is rejected (Ollama HTTP 404/410, a retired `:cloud` model, or a role set
    to `null`), stop and tell Youssef. Do not substitute another model, even one the error message
    suggests; the model choice is reported in the paper. The code raises `ModelUnavailable` for this.

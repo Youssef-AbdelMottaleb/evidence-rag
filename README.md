@@ -2,7 +2,7 @@
 
 Code and data for the CSCE 5261 (Advanced AI, AUC, Fall 2026) project *Improving the Reliability
 of Retrieval-Augmented Generation through Evidence-Aware Answering and Abstention* by Youssef
-Abdel Mottaleb.
+Abdel Mottaleb. The paper is [`paper/main.pdf`](paper/main.pdf); its LaTeX source is in `paper/`.
 
 A retrieval-augmented question-answering system over PDF documents. A post-hoc **evidence
 validator** labels every sentence of a generated answer as supported, partially supported,
@@ -44,20 +44,34 @@ Then follow the step table in [`RUNBOOK.md`](RUNBOOK.md), from corpus download t
 - **Generation:** cites passages per sentence (`[P2]`); temperature 0.
 - **Validation:** one LLM call; support score *s* = share of sentences labelled *supported*.
 - **Policy:** abstain if *s* < τ (0.5); keep supported sentences only if τ ≤ *s* < 1; answer if *s* = 1; warn if the passages conflict.
-- **Evaluation:** a separate, larger judge model labels the sentences shown to the user and grades correctness against the reference answers. Bootstrap 95% CIs, exact McNemar tests on paired outcomes, risk–coverage curves with AURC.
+- **Evaluation:** a judge from a different model family labels the sentences shown to the user and grades correctness against the reference answers. Bootstrap 95% CIs, exact McNemar tests on paired outcomes, risk–coverage curves with AURC.
 
 ## Test set
 
 LLM-drafted candidates over four question types (single-passage, multi-passage, unanswerable,
 conflicting), each screened against its evidence under written rules and accepted, edited or
 rejected (`eval/review_questions.py`; decisions and reasons are kept in each record's `notes`). The
+author then checked all 92 kept questions himself and kept every one (`eval/confirm_questions.py`,
+`data/testset/author_check.jsonl`). The
 conflict subset uses short **synthetic counterfactual notes** (`data/corpus/injected/`) that
 contradict one fact in a real paper. They exist only to test conflict handling, live only in the
 local index, and must never be presented as statements about the real papers.
 
+## Results
+
+Every number in the paper is computed by `python -m eval.metrics` (`results/metrics/*.json`) and
+`python paper/make_tables.py` from the logs in `results/`. An extra run after the freeze, D with 10
+passages instead of 3, is in `results/runs_k10/` and `results/metrics/extra_runs.json`; the judge
+errors found there are listed in `data/audit/D_k10_changed.tsv`.
+
 ## Reproducibility
 
-All model calls are cached in `results/cache/llm_cache.sqlite`, keyed by the exact request.
+All model calls are cached locally in `results/cache/llm_cache.sqlite` (not in the repository),
+keyed by the exact request.
 Model IDs, retrieval and policy settings are in `config.yaml` and copied to
 `results/runs/run_config.json` for every run. The corpus is listed in `data/corpus/manifest.csv`
 and re-downloaded by `scripts/download_corpus.py`; the PDFs themselves are not redistributed.
+For the same reason the released run logs leave out the retrieved passage text
+(`scripts/strip_passages.py`): each record keeps the chunk IDs, and after
+`python scripts/download_corpus.py && python -m src.ingest` the tools rebuild the identical text
+(`eval.testset.with_passages`).

@@ -133,3 +133,25 @@ def test_read_audit_skips_comments_and_keeps_columns(tmp_path):
     assert [r["qid"] for r in rows] == ["q1", "q2"]
     assert rows[0]["audited"] == "incorrect" and rows[1]["field"] == "-"
     assert read_audit(tmp_path / "missing.tsv") == []
+
+
+def test_stripped_passages_are_rebuilt_identically(tmp_path):
+    import dataclasses
+    import importlib.util
+
+    from eval.testset import with_passages
+    from src.components import format_passages
+    from src.ingest import Chunk
+    spec = importlib.util.spec_from_file_location("strip_passages", "scripts/strip_passages.py")
+    strip = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(strip)
+    chunks = [Chunk("a:p1:0000", "a", 1, 1, "First passage, “quoted”.", 3),
+              Chunk("b:p2:0001", "b", 2, 3, "Second passage.", 2)]
+    (tmp_path / "chunks.jsonl").write_text("".join(json.dumps(dataclasses.asdict(c)) + "\n" for c in chunks))
+    text, _ = format_passages(chunks)
+    rec = {"qid": "q1", "retrieved": [{"pid": "P1", "chunk_id": "a:p1:0000"}, {"pid": "P2", "chunk_id": "b:p2:0001"}],
+           "passages_text": text, "generation": "Ünïcode stays."}
+    stripped, n = strip.strip_text(json.dumps(rec, ensure_ascii=False) + "\n")
+    assert n == 1 and "passages_text" not in stripped and "Ünïcode" in stripped
+    back = with_passages([json.loads(stripped)], {"paths": {"index_dir": str(tmp_path)}})[0]
+    assert back == rec

@@ -26,7 +26,7 @@ from src.llm import ModelUnavailable, make_llm, ollama_model_digests
 from src.pipeline import CONFIGS, Pipeline
 
 from .judge import judge_response
-from .testset import load_testset, read_jsonl
+from .testset import load_testset, read_jsonl, with_passages
 
 PRIORITY = ["A", "B", "A_prime", "C", "D"]
 
@@ -135,7 +135,8 @@ def main() -> None:
 
     if args.phase in ("judge", "all"):
         for name in names:
-            sys_recs = [r for r in read_jsonl(out_dir / "system" / f"{name}.jsonl") if r["qid"] in by_qid]
+            sys_recs = [r for r in with_passages(read_jsonl(out_dir / "system" / f"{name}.jsonl"), cfg)
+                        if r["qid"] in by_qid]
             path = out_dir / f"{name}.jsonl"
             done = {r["qid"] for r in read_jsonl(path)}
             todo = [(r["qid"], r) for r in sys_recs if r["qid"] not in done]

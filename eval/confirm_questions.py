@@ -26,7 +26,7 @@ from pathlib import Path
 from src.config import load_config
 from src.ingest import load_chunks
 
-from .testset import read_jsonl
+from .testset import read_jsonl, with_passages
 
 OUT = Path("data/testset/author_check.jsonl")
 W = 100
@@ -49,8 +49,7 @@ def main() -> None:
     ap.add_argument("--summary", action="store_true")
     args = ap.parse_args()
     cfg = load_config()
-    questions = read_jsonl(Path(cfg["paths"]["testset"]) if "testset" in cfg["paths"]
-                           else Path("data/testset/questions.jsonl"))
+    questions = read_jsonl(cfg["paths"]["testset"])
     checks = {r["qid"]: r for r in read_jsonl(OUT)} if OUT.exists() else {}
     if args.summary:
         return summary(questions, checks)
@@ -58,7 +57,7 @@ def main() -> None:
         raise SystemExit("eval.confirm_questions is human-only: run it yourself in a terminal.")
 
     chunks = {c.chunk_id: c for c in load_chunks(Path(cfg["paths"]["index_dir"]) / "chunks.jsonl")}
-    run_d = {r["qid"]: r for r in read_jsonl(Path(cfg["paths"]["results_dir"]) / "runs" / "D.jsonl")}
+    run_d = {r["qid"]: r for r in with_passages(read_jsonl(Path(cfg["paths"]["results_dir"]) / "runs" / "D.jsonl"), cfg)}
     todo = [q for q in questions if q["qid"] not in checks]
     print(f"{len(questions)} questions, {len(checks)} already checked, {len(todo)} to go. "
           "[k]eep  [d]rop  [q]uit (progress is saved after every answer).")

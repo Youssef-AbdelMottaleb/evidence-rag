@@ -30,6 +30,25 @@ def read_jsonl(path: str | Path) -> list[dict]:
         return [json.loads(line) for line in fh if line.strip()]
 
 
+def with_passages(records: list[dict], cfg: dict) -> list[dict]:
+    """Fill in `passages_text` where a run record leaves it out.
+
+    The released run logs omit the passage text, because it is the papers' own text
+    (scripts/strip_passages.py). It is rebuilt from the local index (scripts/download_corpus.py, then
+    python -m src.ingest) with the pipeline's own formatting; for all 1,184 released records the
+    rebuilt text is identical to the text the models saw.
+    """
+    missing = [r for r in records if "passages_text" not in r]
+    if not missing:
+        return records
+    from src.components import format_passages
+    from src.ingest import load_chunks
+    chunks = {c.chunk_id: c for c in load_chunks(Path(cfg["paths"]["index_dir"]) / "chunks.jsonl")}
+    for r in missing:
+        r["passages_text"] = format_passages([chunks[p["chunk_id"]] for p in r["retrieved"]])[0]
+    return records
+
+
 def write_jsonl(rows: list[dict], path: str | Path) -> None:
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     tmp = Path(str(path) + ".tmp")

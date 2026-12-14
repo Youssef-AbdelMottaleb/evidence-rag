@@ -107,3 +107,13 @@
   so no result changes. Paper (abstract, contributions, test-set paragraph from
   `generated/author_check.tex`, Table II caption, reproducibility note) and deck (slides 9 and 10)
   now say the questions were screened by an LLM and then checked by the author. Still 6 pages.
+- 2026-12-15: public release. Audit before publishing: no keys or tokens, no private e-mail or
+  work account, no local paths, and every commit uses the GitHub no-reply address. The run logs held
+  the retrieved passages word for word (440 of the 763 passages, about 58% of the papers' text),
+  which the corpus manifest marks as not redistributed. `passages_text` was therefore removed from
+  every run log in the whole history (`git filter-repo`); the chunk IDs stay, and
+  `eval.testset.with_passages` rebuilds the text from the local index, identical for all 1,184
+  records. New `scripts/strip_passages.py` for future runs; label_support, confirm_questions and the
+  judge phase rebuild the text when it is missing. All metrics are unchanged. The paper's
+  reproducibility note and slides 1 and 19 link to the repository. README: the judge is from a
+  different family, not larger; author check, k = 10 run and passage text documented.
