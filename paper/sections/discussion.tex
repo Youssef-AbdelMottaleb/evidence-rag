@@ -10,7 +10,10 @@ the errors a reader cares about. As ARES~\cite{saadfalcon2024ares} recommends, a
 checked against human labels before its scores are reported; here that check changed the
 conclusion.
 
-\textbf{Retrieval is the dependable lever.} The hybrid configurations were the most accurate, and
-E1 suggests more is available, since BM25 alone found gold evidence more often than the fused
-list. Conflicts were neither reported by the generator nor caught by the validator, even when
+\textbf{Retrieval is the dependable lever.} Post hoc, every failure on an answerable question
+traces to retrieval: when a gold passage reached the generator, C and D answered all 45 such
+questions correctly, and none of D's seven failures had one in its context. Five of the seven have
+a gold passage in the hybrid top ten, so ten passages could raise D's accuracy from 88.7\% to at
+most 96.8\% (C: 95.2\%), an upper bound, since a longer context costs CPU time and can bury
+evidence~\cite{liu2024lost}. Conflicts were neither reported by the generator nor caught by the validator, even when
 both were told to look for them; they need an explicit comparison of the passages.

@@ -161,6 +161,41 @@ def summarise(rows: list[dict], ev: dict) -> dict:
     }
 
 
+def retrieval_failures(records: list[dict], e1: dict[str, dict], mode: str, top_k: int,
+                       ks: tuple[int, ...] = (5, 10, 20)) -> dict:
+    """Where answerable questions fail. Added after the run (post-hoc, no model calls): each failure
+    (declined or answered incorrectly) is split by whether a gold passage was among the top_k passages
+    the generator saw, and the E1 ranking of the same retriever gives how many failed questions have
+    a gold passage within k = 5, 10, 20. `ceiling_at_k` assumes each of those would then be answered
+    correctly: an upper bound on accuracy at that k, not a measured accuracy."""
+    qa = [r for r in records if r["type"] in ANSWERABLE]
+    rows = []
+    for r in qa:
+        d = derive(r)
+        gold = set(r["gold_chunk_ids"])
+        seen = bool(gold & {h["chunk_id"] for h in r["retrieved"]})
+        e = e1.get(r["qid"], {})
+        rows.append({"qid": r["qid"], "ok": d["acceptable"], "declined": d["abstained"], "gold_seen": seen,
+                     **{f"gold@{k}": e.get(f"{mode}.recall@{k}", 0.0) > 0 for k in ks}})
+    n = len(rows)
+    ok = sum(x["ok"] for x in rows)
+    failed = [x for x in rows if not x["ok"]]
+    seen = [x for x in rows if x["gold_seen"]]
+    unseen = [x for x in rows if not x["gold_seen"]]
+    return {
+        "n_answerable": n, "n_acceptable": ok, "retriever": mode, "top_k": top_k,
+        "accuracy_gold_seen": {"n": len(seen), "acceptable": sum(x["ok"] for x in seen)},
+        "accuracy_gold_not_seen": {"n": len(unseen), "acceptable": sum(x["ok"] for x in unseen)},
+        "failed": {"n": len(failed), "declined": sum(x["declined"] for x in failed),
+                   "answered_wrong": sum(not x["declined"] for x in failed),
+                   "gold_seen": sum(x["gold_seen"] for x in failed),
+                   **{f"gold_within_{k}": sum(x[f"gold@{k}"] for x in failed) for k in ks}},
+        "ceiling_at_k": {str(k): (ok + sum(x[f"gold@{k}"] for x in failed)) / n if n else float("nan")
+                         for k in ks},
+        "failed_qids": [x["qid"] for x in failed],
+    }
+
+
 def _agreement(human: list[str], pred: list[str]) -> dict:
     """Agreement of one checker with the human labels. Binary view: supported vs not supported
     (partially_supported, unsupported, contradicted), the same split as the strict risk metric.
@@ -305,8 +340,14 @@ def main() -> None:
     e5 = {"human": e5_agreement(cfg, runs, ev, "human_labels.jsonl"),
           "reference": e5_agreement(cfg, runs, ev, "reference_labels.jsonl"),
           "human_vs_reference": e5_label_agreement(cfg)}
+    # post-hoc failure analysis against the E1 rankings (same index and retrievers as the run)
+    from src.pipeline import CONFIGS
+    e1 = {r["qid"]: r for r in read_jsonl(Path(cfg["paths"]["results_dir"]) / "e1_per_question.jsonl")}
+    failures = ({c: retrieval_failures(rs, e1, CONFIGS[c].retrieval, cfg["retrieval"]["top_k"])
+                 for c, rs in runs.items()} if e1 else {})
     for name, obj in (("main", main_tbl), ("by_type", by_type), ("paired_tests", paired),
-                      ("risk_coverage", {"curves": curves, "operating_points": points}), ("e5_agreement", e5)):
+                      ("risk_coverage", {"curves": curves, "operating_points": points}), ("e5_agreement", e5),
+                      ("failure_analysis", failures)):
         (out_dir / f"{name}.json").write_text(json.dumps(obj, indent=2))
 
     def fmt(d):

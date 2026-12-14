@@ -43,6 +43,9 @@ with st.sidebar:
                         help="A: vector RAG · A_prime: + abstain prompt · B: + validator · "
                              "C: hybrid + validator · D: hybrid only")
     tau = st.slider("Abstention threshold τ", 0.0, 1.0, float(cfg["policy"]["tau"]), 0.05)
+    top_k = st.slider("Passages given to the generator (k)", 1, 10, int(cfg["retrieval"]["top_k"]),
+                      help=f"The experiments use k = {cfg['retrieval']['top_k']}. A larger k finds the gold "
+                           "passage more often but makes every answer slower on a CPU.")
     upload = st.file_uploader("Or ask about your own PDF", type="pdf")
 
 if upload is not None:
@@ -61,7 +64,8 @@ else:
 question = st.text_input("Question")
 if question:
     with st.spinner("Retrieving, generating and checking evidence..."):
-        rec = Pipeline(suite, llm(), cfg).answer(question, CONFIGS[name], tau=tau)
+        run_cfg = {**cfg, "retrieval": {**cfg["retrieval"], "top_k": top_k}}  # demo only; config.yaml unchanged
+        rec = Pipeline(suite, llm(), run_cfg).answer(question, CONFIGS[name], tau=tau)
     action = rec["decision"]
     if action == "abstain":
         st.warning(rec["shown_text"])
@@ -82,7 +86,7 @@ if question:
     st.caption(f"Latency {lat['total_s']:.2f}s (retrieval {lat['retrieval_s']:.2f}s, generation "
                f"{lat['generation_s']:.2f}s, validation {lat['validation_s']:.2f}s)")
 
-    st.subheader("Retrieved passages")
+    st.subheader(f"Retrieved passages (k = {len(rec['retrieved'])})")
     for r in rec["retrieved"]:
         c = suite.chunks[r["chunk_id"]]
         with st.expander(f"[{r['pid']}] {c.doc_id}, p. {c.page_start}"):

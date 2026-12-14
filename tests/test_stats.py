@@ -97,3 +97,28 @@ def test_states_absence_flags_statements_about_missing_information():
     assert states_absence("Therefore, no information is available to answer the question [P1].")
     assert not states_absence("DPR is not slower than BM25 on GPUs [P1].")
     assert not states_absence("The passages report an AUC-PR of 83.21 [P2].")
+
+
+def test_retrieval_failures_split_by_gold_and_bound_accuracy():
+    from eval.metrics import retrieval_failures
+
+    def rec(qid, ok, retrieved, gold, declined=False):
+        return {"qid": qid, "type": "single", "decision": "answer", "gold_chunk_ids": gold,
+                "retrieved": [{"chunk_id": c} for c in retrieved], "shown_sentences": ["x"],
+                "latency": {"total_s": 1.0}, "tokens": {"g": 1},
+                "judge_shown": {"declines_to_answer": declined, "labels": ["supported"],
+                                "mentions_conflict": False, "parse_ok": True,
+                                "correctness": "correct" if ok else "incorrect"}}
+    records = [rec("q1", True, ["g1"], ["g1"]),
+               rec("q2", False, ["x"], ["g2"], declined=True),    # gold at rank 7
+               rec("q3", False, ["x"], ["g3"]),                   # gold never retrieved
+               {**rec("q4", True, [], []), "type": "unanswerable"}]
+    e1 = {"q1": {"hybrid.recall@5": 1, "hybrid.recall@10": 1, "hybrid.recall@20": 1},
+          "q2": {"hybrid.recall@5": 0, "hybrid.recall@10": 1, "hybrid.recall@20": 1},
+          "q3": {"hybrid.recall@5": 0, "hybrid.recall@10": 0, "hybrid.recall@20": 0}}
+    out = retrieval_failures(records, e1, "hybrid", 3)
+    assert out["n_answerable"] == 3 and out["n_acceptable"] == 1
+    assert out["failed"] == {"n": 2, "declined": 1, "answered_wrong": 1, "gold_seen": 0,
+                             "gold_within_5": 0, "gold_within_10": 1, "gold_within_20": 1}
+    assert out["accuracy_gold_seen"] == {"n": 1, "acceptable": 1}
+    assert math.isclose(out["ceiling_at_k"]["10"], 2 / 3)

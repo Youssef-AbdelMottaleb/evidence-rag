@@ -75,3 +75,12 @@
   `absence_statements` breakdown, because E5 showed the judge labelling such true statements
   "contradicted". Reported in the paper as a post-hoc sensitivity analysis. E5 table added to
   `paper/make_tables.py`.
+- 2026-12-14 (post-run, no model calls): `retrieval_failures` in `eval/metrics.py` writes
+  `results/metrics/failure_analysis.json`: answerable-question failures split by whether a gold
+  passage was in the generator's context, and how many failed questions have a gold passage within
+  k = 5, 10, 20 of the same retriever's E1 ranking. `ceiling_at_k` is an upper bound on accuracy at
+  that k, not a measured accuracy. All other metrics files are byte-identical after the re-run.
+  Reported in the paper's Discussion as post-hoc; new deck slide 13.
+- 2026-12-14: bibliography fixes (month abbreviations, page-range dashes, acronym case, two stray
+  characters); the paper stays at 6 pages. Demo app: slider for the number of passages (default
+  `retrieval.top_k` = 3; `config.yaml` unchanged).

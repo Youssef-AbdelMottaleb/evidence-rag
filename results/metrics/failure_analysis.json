@@ -1,0 +1,224 @@
+{
+  "A": {
+    "n_answerable": 62,
+    "n_acceptable": 49,
+    "retriever": "vector",
+    "top_k": 3,
+    "accuracy_gold_seen": {
+      "n": 29,
+      "acceptable": 29
+    },
+    "accuracy_gold_not_seen": {
+      "n": 33,
+      "acceptable": 20
+    },
+    "failed": {
+      "n": 13,
+      "declined": 11,
+      "answered_wrong": 2,
+      "gold_seen": 0,
+      "gold_within_5": 4,
+      "gold_within_10": 6,
+      "gold_within_20": 8
+    },
+    "ceiling_at_k": {
+      "5": 0.8548387096774194,
+      "10": 0.8870967741935484,
+      "20": 0.9193548387096774
+    },
+    "failed_qids": [
+      "single-004",
+      "single-005",
+      "single-010",
+      "single-020",
+      "single-025",
+      "single-029",
+      "single-033",
+      "single-034",
+      "single-035",
+      "single-036",
+      "single-045",
+      "single-060",
+      "single-061"
+    ]
+  },
+  "A_prime": {
+    "n_answerable": 62,
+    "n_acceptable": 39,
+    "retriever": "vector",
+    "top_k": 3,
+    "accuracy_gold_seen": {
+      "n": 29,
+      "acceptable": 28
+    },
+    "accuracy_gold_not_seen": {
+      "n": 33,
+      "acceptable": 11
+    },
+    "failed": {
+      "n": 23,
+      "declined": 23,
+      "answered_wrong": 0,
+      "gold_seen": 1,
+      "gold_within_5": 6,
+      "gold_within_10": 9,
+      "gold_within_20": 13
+    },
+    "ceiling_at_k": {
+      "5": 0.7258064516129032,
+      "10": 0.7741935483870968,
+      "20": 0.8387096774193549
+    },
+    "failed_qids": [
+      "multi-019",
+      "single-002",
+      "single-004",
+      "single-005",
+      "single-006",
+      "single-007",
+      "single-010",
+      "single-014",
+      "single-020",
+      "single-021",
+      "single-025",
+      "single-029",
+      "single-033",
+      "single-034",
+      "single-035",
+      "single-036",
+      "single-045",
+      "single-048",
+      "single-055",
+      "single-060",
+      "single-061",
+      "single-063",
+      "single-064"
+    ]
+  },
+  "B": {
+    "n_answerable": 62,
+    "n_acceptable": 43,
+    "retriever": "vector",
+    "top_k": 3,
+    "accuracy_gold_seen": {
+      "n": 29,
+      "acceptable": 29
+    },
+    "accuracy_gold_not_seen": {
+      "n": 33,
+      "acceptable": 14
+    },
+    "failed": {
+      "n": 19,
+      "declined": 17,
+      "answered_wrong": 2,
+      "gold_seen": 0,
+      "gold_within_5": 5,
+      "gold_within_10": 8,
+      "gold_within_20": 12
+    },
+    "ceiling_at_k": {
+      "5": 0.7741935483870968,
+      "10": 0.8225806451612904,
+      "20": 0.8870967741935484
+    },
+    "failed_qids": [
+      "single-004",
+      "single-005",
+      "single-010",
+      "single-012",
+      "single-020",
+      "single-021",
+      "single-025",
+      "single-029",
+      "single-033",
+      "single-034",
+      "single-035",
+      "single-036",
+      "single-045",
+      "single-048",
+      "single-052",
+      "single-060",
+      "single-061",
+      "single-063",
+      "single-064"
+    ]
+  },
+  "D": {
+    "n_answerable": 62,
+    "n_acceptable": 55,
+    "retriever": "hybrid",
+    "top_k": 3,
+    "accuracy_gold_seen": {
+      "n": 45,
+      "acceptable": 45
+    },
+    "accuracy_gold_not_seen": {
+      "n": 17,
+      "acceptable": 10
+    },
+    "failed": {
+      "n": 7,
+      "declined": 6,
+      "answered_wrong": 1,
+      "gold_seen": 0,
+      "gold_within_5": 1,
+      "gold_within_10": 5,
+      "gold_within_20": 6
+    },
+    "ceiling_at_k": {
+      "5": 0.9032258064516129,
+      "10": 0.967741935483871,
+      "20": 0.9838709677419355
+    },
+    "failed_qids": [
+      "single-002",
+      "single-006",
+      "single-020",
+      "single-029",
+      "single-035",
+      "single-060",
+      "single-061"
+    ]
+  },
+  "C": {
+    "n_answerable": 62,
+    "n_acceptable": 52,
+    "retriever": "hybrid",
+    "top_k": 3,
+    "accuracy_gold_seen": {
+      "n": 45,
+      "acceptable": 45
+    },
+    "accuracy_gold_not_seen": {
+      "n": 17,
+      "acceptable": 7
+    },
+    "failed": {
+      "n": 10,
+      "declined": 9,
+      "answered_wrong": 1,
+      "gold_seen": 0,
+      "gold_within_5": 2,
+      "gold_within_10": 7,
+      "gold_within_20": 9
+    },
+    "ceiling_at_k": {
+      "5": 0.8709677419354839,
+      "10": 0.9516129032258065,
+      "20": 0.9838709677419355
+    },
+    "failed_qids": [
+      "single-002",
+      "single-003",
+      "single-006",
+      "single-020",
+      "single-029",
+      "single-035",
+      "single-037",
+      "single-060",
+      "single-061",
+      "single-063"
+    ]
+  }
+}

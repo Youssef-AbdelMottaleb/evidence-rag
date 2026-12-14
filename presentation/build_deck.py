@@ -18,6 +18,7 @@ from pathlib import Path
 from pptx import Presentation
 from pptx.chart.data import CategoryChartData, XyChartData
 from pptx.dml.color import RGBColor
+from pptx.enum.dml import MSO_LINE
 from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION, XL_LEGEND_POSITION, XL_MARKER_STYLE
 from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
@@ -742,6 +743,75 @@ def s_e1(d: Deck):
     hybrid retriever fixed before this measurement, so the end-to-end results measure that retriever.""")
 
 
+def s_failures(d: Deck):
+    s = d.slide("RQ1 · Every failed answer is a retrieval miss")
+    fa = js(RES / "metrics/failure_analysis.json")
+    if not fa or "D" not in fa:
+        pending(s, MX, 1.7, W - 2 * MX, 4.5, "results/metrics/failure_analysis.json",
+                "why answerable questions fail, and the accuracy ceiling with more passages.")
+        notes(s, "[pending] Failure analysis is not available yet.")
+        return
+    D, C = fa["D"], fa["C"]
+    ks = sorted(D["ceiling_at_k"], key=int)
+    acc = D["n_acceptable"] / D["n_answerable"]
+    cd = CategoryChartData()
+    cd.categories = [f"k = {D['top_k']} (measured)"] + [f"k = {k} (ceiling)" for k in ks]
+    cd.add_series("D", [round(100 * acc, 1)] + [round(100 * D["ceiling_at_k"][k], 1) for k in ks])
+    gf = s.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(MX), Inches(1.55), Inches(7.2), Inches(4.6), cd)
+    ch = gf.chart
+    style_chart(ch, legend=False)
+    ch.has_title = True
+    ch.chart_title.text_frame.text = "Accuracy of D on answerable questions (%)"
+    ch.chart_title.text_frame.paragraphs[0].runs[0].font.size = Pt(14)
+    gridlines(ch.value_axis)
+    ch.value_axis.maximum_scale, ch.value_axis.minimum_scale = 100, 0
+    plot = ch.plots[0]
+    plot.gap_width = 60
+    plot.has_data_labels = True
+    plot.data_labels.number_format, plot.data_labels.number_format_is_linked = '0.0"%"', False
+    plot.data_labels.position = XL_LABEL_POSITION.OUTSIDE_END
+    plot.data_labels.font.size = Pt(13)
+    plot.data_labels.font.bold = True
+    for i, pt in enumerate(plot.series[0].points):
+        pt.format.fill.solid()
+        pt.format.fill.fore_color.rgb = rgb(SUP if i == 0 else "A9DFBF")
+        if i:
+            pt.format.line.color.rgb = rgb(SUP)
+            pt.format.line.dash_style = MSO_LINE.DASH
+    text(s, MX, 6.25, 7.2, 0.6,
+         "Ceiling = measured accuracy + failed questions whose gold passage is within the top k. An upper "
+         "bound, not a measurement: longer contexts cost CPU time and can bury evidence (Liu et al. 2024).",
+         size=11, color=MUTED, italic=True)
+    x = MX + 7.7
+    wr = W - MX - x
+    seen = D["accuracy_gold_seen"]
+    f = D["failed"]
+    stats = [(f"{seen['acceptable']} / {seen['n']}", SUP,
+              "answered correctly when a gold passage reached the generator (C and D alike)"),
+             (f"0 of {f['n']}" if f["gold_seen"] == 0 else f"{f['gold_seen']} of {f['n']}", CONTRA,
+              f"failures of D had a gold passage in its {D['top_k']} passages ({f['declined']} declined, "
+              f"{f['answered_wrong']} wrong)"),
+             (f"{f['gold_within_10']} of {f['n']}", "1F618D",
+              "of those failures have a gold passage in the hybrid top 10")]
+    for i, (big, col, cap) in enumerate(stats):
+        y = 1.7 + i * 1.45
+        text(s, x, y, wr, 0.7, big, size=36, bold=True, color=col)
+        text(s, x, y + 0.72, wr, 0.6, cap, size=14, color=MUTED)
+    text(s, x, 6.05, wr, 0.5,
+         [("C: ", {"bold": True}),
+          (f"{100 * C['n_acceptable'] / C['n_answerable']:.1f}% measured, ceiling "
+           f"{100 * C['ceiling_at_k']['10']:.1f}% at k = 10", {})], size=14)
+    notes(s, f"""This is a post-hoc look at why answerable questions fail. Whenever a gold passage was among the
+    {D['top_k']} passages the generator saw, C and D answered all {seen['n']} such questions correctly. So the
+    generator is not the bottleneck. D failed {f['n']} answerable questions, {f['declined']} by declining and
+    {f['answered_wrong']} with a wrong answer, and none of them had a gold passage in its context. Using the same
+    hybrid ranking from E1, {f['gold_within_5']} of the {f['n']} have a gold passage in the top 5,
+    {f['gold_within_10']} in the top 10 and {f['gold_within_20']} in the top 20. If each of those were then answered
+    correctly, D's accuracy would rise from {100 * acc:.1f}% to {100 * D['ceiling_at_k']['10']:.1f}% at k = 10. That
+    is an upper bound, not something we measured: a longer prompt costs CPU time and models can miss evidence in the
+    middle of a long context. Measuring accuracy at larger k is the first next step.""")
+
+
 def s_main(d: Deck):
     s = d.slide("RQ2 · The check halves measured risk but costs correct answers")
     m = js(RES / "metrics/main.json")
@@ -919,6 +989,7 @@ def s_conclusion(d: Deck):
     s = d.slide("Conclusion and future work")
     half = (W - 2 * MX - 0.5) / 2
     m = js(RES / "metrics/main.json")
+    fa = js(RES / "metrics/failure_analysis.json")
     box(s, MX, 1.6, half, 4.8)
     text(s, MX + 0.3, 1.85, half - 0.6, 0.4, "What we found", size=18, bold=True)
     if m:
@@ -932,8 +1003,11 @@ def s_conclusion(d: Deck):
             [("4B checkers miss most errors: ", {"bold": True}),
              ("the gains come from deleting true statements about missing information.", {})],
             [("Conflicts are rarely reported: ", {"bold": True}),
-             (f"at most {max(round(18 * m[c]['conflict']['recall']['mean']) for c in m)} of 18 questions.", {})]),
-            size=15, space_after=12)
+             (f"at most {max(round(18 * m[c]['conflict']['recall']['mean']) for c in m)} of 18 questions.", {})],
+            *([[("Every failed answer is a retrieval miss: ", {"bold": True}),
+                (f"up to {100 * fa['D']['ceiling_at_k']['10']:.0f}% with 10 passages (upper bound).", {})]]
+              if fa else [])),
+            size=15, space_after=10)
     else:
         text(s, MX + 0.3, 2.45, half - 0.6, 3.8, "[pending] Written from the final results.", size=15,
              color=PENDING, bold=True)
@@ -942,7 +1016,7 @@ def s_conclusion(d: Deck):
     fw = ["Larger or NLI-based validators that catch content errors",
           "Validate every LLM judge against human labels before trusting it",
           "Compare passages explicitly to surface conflicts",
-          "Tune fusion weights: BM25 alone retrieved best",
+          "More passages (k = 10) and tuned fusion weights",
           "Real-world conflicts instead of injected notes"]
     for i, f in enumerate(fw):
         y = 2.45 + i * 0.78
@@ -953,8 +1027,10 @@ def s_conclusion(d: Deck):
     does the same, and both lose correct answers. RQ3: unanswerable questions are declined, conflicts are not
     detected. RQ4: the check doubles latency, and a stricter threshold does not buy lower risk. The main lesson comes
     from the human labels: with 4B models, neither the validator nor the judge catches unsupported content, so the
-    measured gains are mostly an artefact of how the judge treats 'the passages do not say' sentences. Next steps are
-    stronger validators, checking every judge against human labels, and an explicit step for conflicts.""")
+    measured gains are mostly an artefact of how the judge treats 'the passages do not say' sentences. And every
+    failed answer was a retrieval miss, so giving the generator more passages could lift accuracy towards 97%; that is
+    an upper bound we still have to measure. Next steps are measuring accuracy at larger k with tuned fusion, stronger
+    validators, checking every judge against human labels, and an explicit step for conflicts.""")
 
 
 def s_refs(d: Deck):
@@ -987,7 +1063,7 @@ def s_qa(d: Deck):
 def main() -> None:
     d = Deck()
     for f in (s_title, s_problem, s_questions, s_related, s_pipeline, s_validator, s_retrieval, s_design,
-              s_data, s_models, s_metrics, s_e1, s_main, s_e5, s_rc, s_conclusion, s_refs, s_qa):
+              s_data, s_models, s_metrics, s_e1, s_failures, s_main, s_e5, s_rc, s_conclusion, s_refs, s_qa):
         f(d)
     d.save()
     print(f"{d.n} slides -> {OUT}")
