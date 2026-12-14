@@ -38,7 +38,7 @@ def with_passages(records: list[dict], cfg: dict) -> list[dict]:
     python -m src.ingest) with the pipeline's own formatting; for all 1,184 released records the
     rebuilt text is identical to the text the models saw.
     """
-    missing = [r for r in records if "passages_text" not in r]
+    missing = [r for r in records if "passages_text" not in r and "retrieved" in r]
     if not missing:
         return records
     from src.components import format_passages
