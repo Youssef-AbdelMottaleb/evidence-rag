@@ -99,3 +99,11 @@
   p = 0.22). Paper: new subsection V-E and a k = 10 row in Table IV; discussion, abstract and
   conclusion updated; still 6 pages. Deck: slide 13 shows the measured k = 10 bar; conclusion slide
   updated. Bibliography: curly apostrophe in "Don't" replaced (it printed as "dont").
+- 2026-12-15: the author's own check of the test set. New human-only tool `eval.confirm_questions`
+  (refuses to run without a terminal) shows each kept question with its gold answer and evidence and
+  records keep or drop in `data/testset/author_check.jsonl`. Youssef checked all 92; at his request
+  unanswerable-005 was switched from drop to keep (his reason states that the passages give no
+  answer, which is what makes it unanswerable), and the change is recorded in the file. All 92 kept,
+  so no result changes. Paper (abstract, contributions, test-set paragraph from
+  `generated/author_check.tex`, Table II caption, reproducibility note) and deck (slides 9 and 10)
+  now say the questions were screened by an LLM and then checked by the author. Still 6 pages.

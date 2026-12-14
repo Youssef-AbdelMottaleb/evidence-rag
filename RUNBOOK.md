@@ -19,6 +19,10 @@ due **Tuesday 15 December 2026**. These experiments produce every number the pap
    The reference labels stay in the repo as an extra check, `human_vs_reference` in `e5_agreement.json`.
    14 Dec: Youssef reviewed seven flagged labels and adopted all seven changes; they were written
    into the file at his explicit instruction. Otherwise the assistant does not edit this file.)
+   `eval.confirm_questions` is human-only too: 15 Dec, Youssef checked all 92 kept questions himself
+   (`data/testset/author_check.jsonl`). At his explicit instruction unanswerable-005 was switched from
+   drop to keep (his reason confirms that the passages do not answer it), so he kept all 92. The paper
+   says the questions were screened by an LLM and then checked by the author; it keeps naming the LLM screening.
 3. **Freeze before the full run.** After the smoke test passes, commit and tag `freeze-v1`. After that,
    `src/prompts.py`, `config.yaml` (models, retrieval, policy, chunking) and the test set do not change.
    If a bug forces a change, fix it, re-run **all** configurations, and note it in `CHANGELOG.md`.
@@ -60,7 +64,7 @@ runs at about 1 GHz and every timing, including the latency reported in the pape
 | 3 Draft (part 1) | `python -m eval.draft_questions --types single,multi,conflict` | Candidates are in `data/testset/candidates.jsonl`; conflict notes are in `data/corpus/injected/` |
 | 4 Index | `python -m src.ingest && python -m src.retrieve` | `data/index/meta.json` has `n_chunks` equal to the chunk count |
 | 5 Draft (part 2) | `python -m eval.draft_questions --types unanswerable` | Unanswerable candidates added |
-| 6 Review (screened 13 Dec) | `python -m eval.review_questions`, then `python -m eval.review_questions --export` | Accepted counts near the targets (40/20/25/15); at least 80 in total |
+| 6 Review (screened 13 Dec; author check 15 Dec) | `python -m eval.review_questions`, then `python -m eval.review_questions --export`; then `python -m eval.confirm_questions` (Youssef) | Accepted counts near the targets (40/20/25/15); at least 80 in total |
 | 7 E1 | `python -m eval.retrieval_eval` | `results/e1_retrieval.json` written |
 | 8 Smoke | `python -m eval.run --limit 2 --out results/smoke` | Open 5 records: answers cite `[P#]`, `validation.parse_ok` is true, the judge's labels have the right length, no API errors |
 | 9 Freeze | `git add -A && git commit -m "freeze-v1" && git tag freeze-v1` | Clean working tree |

@@ -87,6 +87,22 @@ def testset_table() -> None:
           "\n\\bottomrule\n\\end{tabular}")
 
 
+def author_check() -> None:
+    """One sentence on the author's own check of the kept questions (eval.confirm_questions)."""
+    final = [q for q in jl(ROOT / "data/testset/questions.jsonl") if q.get("status", "accepted") == "accepted"]
+    path = ROOT / "data/testset/author_check.jsonl"
+    checks = {r["qid"]: r for r in jl(path)} if path.exists() else {}
+    if not final or any(q["qid"] not in checks for q in final):
+        write("author_check", "")
+        return print(f"  author_check: {len(checks)} of {len(final)} questions checked, sentence left out")
+    kept = sum(checks[q["qid"]]["verdict"] == "keep" for q in final)
+    if kept < len(final):
+        print(f"  WARNING: the author dropped {len(final) - kept} questions; results still use all {len(final)}")
+    write("author_check", f"The author then checked each of the {len(final)} kept questions against its gold "
+          f"answer and evidence passages (for unanswerable questions, the passages retrieved for it) and kept "
+          + (f"all {kept}." if kept == len(final) else f"{kept}."))
+
+
 def e1_table() -> None:
     e1 = js(RES / "e1_retrieval.json")
     if not e1:
@@ -206,6 +222,7 @@ def risk_coverage_figure() -> None:
 if __name__ == "__main__":
     corpus_stats()
     testset_table()
+    author_check()
     e1_table()
     main_table()
     e5_table()

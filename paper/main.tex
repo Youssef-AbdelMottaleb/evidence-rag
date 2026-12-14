@@ -38,7 +38,7 @@ contain the claim, or answer when the collection holds no answer at all. We stud
 evidence check: a validator labels every sentence of a generated answer as supported, partially
 supported, unsupported or contradicted by the retrieved passages, and an answer policy uses the
 resulting support score to answer, keep only supported sentences, abstain, or warn about
-conflicting evidence. On a corpus of 15 research papers and a rule-screened test set of
+conflicting evidence. On a corpus of 15 research papers and a rule-screened, author-checked test set of
 answerable, multi-passage, unanswerable and conflicting-evidence questions, we compare five
 configurations in a controlled design that separates the effect of hybrid (BM25 + dense) retrieval
 from the effect of the check, and that includes a prompt-only abstention control. \txt{abstract_results}
@@ -76,7 +76,7 @@ We address four research questions:
 \end{itemize}
 Our contributions are: (i) an open RAG pipeline with a sentence-level post-hoc validator and a
 threshold-based answer policy; (ii) a test set over four question types with gold evidence passages,
-screened against written acceptance rules; (iii) a controlled comparison of five configurations---a $2\times2$ design
+screened against written rules and checked by the author; (iii) a controlled comparison of five configurations---a $2\times2$ design
 over retrieval (dense, hybrid) and checking (off, on), plus a prompt-only abstention
 control---with paired significance tests; and (iv) a risk--coverage analysis of the
 reliability--coverage trade-off, with the validator's and the judge's own accuracy measured
@@ -238,6 +238,7 @@ names only its subject, so that the paper passage and the note both answer it), 
 in the evidence (not in a table or figure), a multi-passage question needs both passages, a conflict
 note states the altered answer as fact, and no two questions test the same fact. Unclear wording was
 rewritten; 92 of 163 candidates were kept, and every decision and its reason are released.
+\gen{author_check}
 Single-passage questions are answered by one passage; multi-passage questions
 need two passages from different sections or papers; unanswerable questions are on-topic but not
 answered by the collection (a candidate was dropped automatically if the drafting model found an
@@ -248,7 +249,7 @@ Table~\ref{tab:data} gives the counts.
 
 \begin{table}[t]
 \centering
-\caption{Test set after screening.}
+\caption{Test set after screening and the author's check.}
 \label{tab:data}
 \gen{testset_table}
 \end{table}
@@ -346,8 +347,8 @@ B and C.}
 \section{Conclusion}
 \txt{conclusion}
 
-\textbf{Reproducibility.} Code, prompts, configuration, test set, injected notes, model logs and
-the E5 labels are in the project repository; a script re-downloads and checks the corpus.
+\textbf{Reproducibility.} Code, prompts, configuration, test set, the author's check, injected notes, model
+logs and the E5 labels are in the project repository; a script re-downloads and checks the corpus.
 
 \bibliographystyle{IEEEtran}
 \bibliography{IEEEtranctl,refs}
