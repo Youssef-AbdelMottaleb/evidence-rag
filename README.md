@@ -75,3 +75,9 @@ For the same reason the released run logs leave out the retrieved passage text
 (`scripts/strip_passages.py`): each record keeps the chunk IDs, and after
 `python scripts/download_corpus.py && python -m src.ingest` the tools rebuild the identical text
 (`eval.testset.with_passages`).
+
+## License
+
+[MIT](LICENSE). The 15 papers of the corpus are not part of this repository and stay under their
+authors' licences; short quotations from them in the test set and the logged answers are included
+for research and are credited to their sources in `data/corpus/manifest.csv`.
