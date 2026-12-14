@@ -93,7 +93,7 @@
   (median 373 s) is approximate. `eval.metrics` writes `results/metrics/extra_runs.json` (summary,
   paired McNemar tests against D, recovered and lost questions); the other metrics files are
   byte-identical. The eight questions whose outcome changed were checked against the gold answers
-  (`data/audit/D_k10_changed.tsv`): two judge errors (single-060 names PAL instead of RARR and was
+  (`data/audit/D_k10_changed.tsv`, both corrections confirmed by Youssef): two judge errors (single-060 names PAL instead of RARR and was
   judged correct; conflict-021 was judged to mention a conflict it does not mention). The metrics
   report both the judge's values (accuracy 96.8%) and the corrected ones (95.2%; 5 recovered, 1 lost,
   p = 0.22). Paper: new subsection V-E and a k = 10 row in Table IV; discussion, abstract and

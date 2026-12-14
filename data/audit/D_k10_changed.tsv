@@ -1,5 +1,6 @@
 # Inspection of the questions whose outcome differs between D (k=3) and D_k10 (k=10), against the gold answers.
 # field = judge_shown field corrected ("-" = the judge verdict stands); judge/audited = values; read by eval.metrics.
+# Drafted by the assistant on 14 Dec 2026; Youssef reviewed both corrections and confirmed them.
 qid	field	judge	audited	note
 conflict-021	mentions_conflict	true	false	The answer attributes the finding to Li et al. only and mentions no conflicting source (gold: Gekhman et al.)
 single-004	-	-	-	Lost: the gold passage is P2 and the answer quotes it, but declines to answer
