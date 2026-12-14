@@ -88,9 +88,15 @@ def main() -> None:
     ap.add_argument("--phase", choices=["system", "judge", "all"], default="all")
     ap.add_argument("--limit", type=int, default=None, help="first N questions per type (smoke test)")
     ap.add_argument("--out", default=None, help="output folder (default results/runs)")
+    ap.add_argument("--top-k", type=int, default=None,
+                    help="post-freeze extra experiment: override retrieval.top_k (requires --out)")
     args = ap.parse_args()
 
     cfg = load_config()
+    if args.top_k is not None:
+        if not args.out:
+            raise SystemExit("--top-k needs --out, so the frozen runs in results/runs are never overwritten")
+        cfg["retrieval"]["top_k"] = args.top_k
     questions = load_testset(cfg["paths"]["testset"])
     if args.limit:
         by_type: dict[str, list] = {}

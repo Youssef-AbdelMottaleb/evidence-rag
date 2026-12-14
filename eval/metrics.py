@@ -26,6 +26,8 @@ from .stats import bootstrap_ci, cohen_kappa, mcnemar_exact, risk_coverage
 from .testset import ANSWERABLE, read_jsonl
 
 CONFIG_ORDER = ["A", "A_prime", "B", "D", "C"]
+# Extra runs after the freeze, reported separately: label -> (folder under results/, base configuration)
+EXTRA_RUNS = {"D_k10": ("runs_k10", "D")}
 
 # Absence statements: sentences that say what the passages do NOT contain ("the provided passages do
 # not mention X"). Rule: a negation together with a reference to the passages. Added after the judge
@@ -340,6 +342,36 @@ def main() -> None:
     e5 = {"human": e5_agreement(cfg, runs, ev, "human_labels.jsonl"),
           "reference": e5_agreement(cfg, runs, ev, "reference_labels.jsonl"),
           "human_vs_reference": e5_label_agreement(cfg)}
+    # extra experiment after the freeze: D with more passages (eval.run --top-k 10 --out results/runs_k10)
+    extra = {}
+    for label, (folder, base) in EXTRA_RUNS.items():
+        recs = sorted(read_jsonl(Path(cfg["paths"]["results_dir"]) / folder / f"{base}.jsonl"), key=lambda r: r["qid"])
+        if base not in derived or {r["qid"] for r in recs} != {r["qid"] for r in derived[base]}:
+            if recs:
+                print(f"{label}: {len(recs)} of {len(derived.get(base, []))} questions, not reported yet")
+            continue
+        rows = [derive(r) for r in recs]
+        ra, rb = {r["qid"]: r for r in derived[base]}, {r["qid"]: r for r in rows}
+        ids = sorted(ra)
+        qa_ids = [i for i in ids if ra[i]["type"] in ANSWERABLE]
+        extra[label] = {
+            "base": base, "folder": folder,
+            "top_k": max(len(r["retrieved"]) for r in recs),
+            "summary": summarise(rows, ev),
+            "paired_vs_base": {m: mcnemar_exact([ra[i][m] for i in ids], [rb[i][m] for i in ids])
+                               for m in ("acceptable", "answered", "unsupported", "unsupported_content", "error")},
+            "answerable": {"base_correct_now_wrong": sum(ra[i]["acceptable"] and not rb[i]["acceptable"] for i in qa_ids),
+                           "base_failed_now_correct": sum(not ra[i]["acceptable"] and rb[i]["acceptable"] for i in qa_ids),
+                           "recovered_qids": [i for i in qa_ids if not ra[i]["acceptable"] and rb[i]["acceptable"]],
+                           "lost_qids": [i for i in qa_ids if ra[i]["acceptable"] and not rb[i]["acceptable"]]},
+        }
+    if extra:
+        (out_dir / "extra_runs.json").write_text(json.dumps(extra, indent=2))
+        for label, e in extra.items():
+            s = e["summary"]
+            print(f"{label}: coverage {s['coverage']['mean']:.3f}, acc(Qa) {s['accuracy_answerable']['mean']:.3f}, "
+                  f"risk_unsup {s['risk_unsupported']['mean']:.3f}, latency {s['latency_s']['median']:.0f}s")
+
     # post-hoc failure analysis against the E1 rankings (same index and retrievers as the run)
     from src.pipeline import CONFIGS
     e1 = {r["qid"]: r for r in read_jsonl(Path(cfg["paths"]["results_dir"]) / "e1_per_question.jsonl")}

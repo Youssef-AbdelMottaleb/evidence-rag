@@ -125,23 +125,28 @@ def main_table() -> None:
         return print("  skip main_table: no results/metrics/main.json")
     head = ("Config & Coverage & Accuracy ($Q_a$) & Risk$_{\\mathrm{unsup}}$ & Risk$_{\\mathrm{unsup}}^{\\neg\\mathrm{abs}}$ & "
             "Risk$_{\\mathrm{err}}$ & Support & Abst.\\ F1 & False abst. & Latency (s) \\\\")
-    rows = []
-    for c in ORDER:
-        if c not in main:
-            continue
-        m = main[c]
-        rows.append(" & ".join([
-            NAMES[c], pct(m["coverage"]), pct(m["accuracy_answerable"]), pct(m["risk_unsupported"]),
+    def row(name: str, m: dict) -> str:
+        return " & ".join([
+            name, pct(m["coverage"]), pct(m["accuracy_answerable"]), pct(m["risk_unsupported"]),
             pct(m["risk_unsupported_excl_absence"]), pct(m["risk_error"]), pct(m["evidence_support"]),
             "--" if m["abstention"]["f1"] != m["abstention"]["f1"] else f"{m['abstention']['f1']:.2f}",
             pct(m["abstention"]["false_abstention_rate"], ci=False),
-            f"{m['latency_s']['median']:.0f} / {m['latency_s']['p95']:.0f}"]) + " \\\\")
+            f"{m['latency_s']['median']:.0f} / {m['latency_s']['p95']:.0f}"]) + " \\\\"
+
+    rows = [row(NAMES[c], main[c]) for c in ORDER if c in main]
+    extra = js(RES / "metrics/extra_runs.json") or {}
+    note = ""
+    if "D_k10" in extra:
+        e = extra["D_k10"]
+        rows += ["\\midrule", row(f"D, $k{{=}}{e['top_k']}$\\textsuperscript{{$\\dagger$}}", e["summary"])]
+        note = (f" $^\\dagger$Extra run after the freeze: D with {e['top_k']} passages instead of 3 "
+                "(Section~\\ref{sec:k10}).")
     write("main_table", "\\footnotesize\n\\setlength{\\tabcolsep}{4pt}\n\\begin{tabular}{@{}lccccccccc@{}}\n\\toprule\n"
           + head + "\n\\midrule\n" + "\n".join(rows) + "\n\\bottomrule\n\\end{tabular}\n\n"
           "\\smallskip{\\scriptsize Values in \\% with 95\\% bootstrap CIs. Accuracy counts correct and partially "
           "correct answers over all answerable questions; risks are over answered questions; "
           "Risk$_{\\mathrm{unsup}}^{\\neg\\mathrm{abs}}$ ignores sentences stating that the passages lack "
-          "something (Section~\\ref{sec:e5}); latency is median / 95th percentile per question.}")
+          "something (Section~\\ref{sec:e5}); latency is median / 95th percentile per question." + note + "}")
 
 
 def e5_table() -> None:
