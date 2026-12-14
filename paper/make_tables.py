@@ -139,8 +139,11 @@ def main_table() -> None:
     if "D_k10" in extra:
         e = extra["D_k10"]
         rows += ["\\midrule", row(f"D, $k{{=}}{e['top_k']}$\\textsuperscript{{$\\dagger$}}", e["summary"])]
-        note = (f" $^\\dagger$Extra run after the freeze: D with {e['top_k']} passages instead of 3 "
-                "(Section~\\ref{sec:k10}).")
+        note = f" $^\\dagger$Extra run after the freeze with {e['top_k']} passages (Section~\\ref{{sec:k10}})"
+        if "audit" in e:
+            note += (f"; with the {len(e['audit']['corrections'])} judge errors found there corrected, accuracy is "
+                     f"{100 * e['audit']['summary']['accuracy_answerable']['mean']:.1f}\\%")
+        note += "."
     write("main_table", "\\footnotesize\n\\setlength{\\tabcolsep}{4pt}\n\\begin{tabular}{@{}lccccccccc@{}}\n\\toprule\n"
           + head + "\n\\midrule\n" + "\n".join(rows) + "\n\\bottomrule\n\\end{tabular}\n\n"
           "\\smallskip{\\scriptsize Values in \\% with 95\\% bootstrap CIs. Accuracy counts correct and partially "

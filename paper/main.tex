@@ -89,9 +89,8 @@ sequence-to-sequence generator; dense passage retrieval~\cite{karpukhin2020dpr} 
 BM25~\cite{robertson2009bm25} by 9--19 points of top-20 accuracy on open-domain QA. Lexical and
 dense signals are complementary, and reciprocal rank fusion (RRF)~\cite{cormack2009rrf} merges
 ranked lists without score calibration. Brown et al.~\cite{brown2025slr} observe that recent
-systems largely reject a single dense retriever in favour of hybrid retrieval, combining, cascading
-or weighting lexical and dense signals, while results remain fragmented and evaluation protocols
-are still evolving.
+systems largely reject a single dense retriever in favour of hybrid retrieval, while results remain
+fragmented and evaluation protocols are still evolving.
 Long contexts are not a substitute for selection: models use evidence in the middle of the
 context poorly~\cite{liu2024lost}.
 
@@ -190,11 +189,7 @@ only; A, A$'$ and D show the generated answer directly.}
 
 \textbf{Retrieval.} The dense retriever is a bi-encoder~\cite{reimers2019sbert}: it encodes passages and queries with
 \texttt{bge-small-en-v1.5}~\cite{xiao2024cpack} and ranks by cosine similarity with an exact
-FAISS~\cite{douze2024faiss} inner-product index over normalised vectors:
-\begin{equation}
-\mathrm{sim}(q,d)=\frac{E(q)^{\top}E(d)}{\lVert E(q)\rVert\,\lVert E(d)\rVert}.
-\end{equation}
-The lexical retriever is BM25~\cite{robertson2009bm25} with $k_1{=}1.5$ and $b{=}0.75$:
+FAISS~\cite{douze2024faiss} inner-product index over normalised vectors. The lexical retriever is BM25~\cite{robertson2009bm25} with $k_1{=}1.5$ and $b{=}0.75$:
 \begin{equation}
 \mathrm{BM25}(q,d)=\sum_{t\in q}\mathrm{IDF}(t)\,\frac{f(t,d)\,(k_1+1)}{f(t,d)+k_1\bigl(1-b+b\,\frac{|d|}{\mathrm{avgdl}}\bigr)}.
 \end{equation}
@@ -243,7 +238,7 @@ names only its subject, so that the paper passage and the note both answer it), 
 in the evidence (not in a table or figure), a multi-passage question needs both passages, a conflict
 note states the altered answer as fact, and no two questions test the same fact. Unclear wording was
 rewritten; 92 of 163 candidates were kept, and every decision and its reason are released.
-Only accepted questions are used. Single-passage questions are answered by one passage; multi-passage questions
+Single-passage questions are answered by one passage; multi-passage questions
 need two passages from different sections or papers; unanswerable questions are on-topic but not
 answered by the collection (a candidate was dropped automatically if the drafting model found an
 answer in the top five hybrid passages); conflicting-evidence questions pair a real passage with a
@@ -258,21 +253,9 @@ Table~\ref{tab:data} gives the counts.
 \gen{testset_table}
 \end{table}
 
-\textbf{Configurations.} All five share code, prompts and models and differ in two switches:
-\begin{center}\footnotesize
-\begin{tabular}{@{}lll@{}}
-\toprule
-Config & Retrieval & Abstention mechanism\\
-\midrule
-A & dense & none (baseline RAG)\\
-A$'$ & dense & prompt instruction only (control)\\
-B & dense & validator + policy\\
-D & hybrid & none\\
-C & hybrid & validator + policy\\
-\bottomrule
-\end{tabular}
-\end{center}
-A, B, D and C form a $2\times2$ design over retrieval and checking; A$'$ tests whether an instruction
+\textbf{Configurations.} All five share code, prompts and models: A (dense retrieval, baseline
+RAG), A$'$ (dense, abstention by prompt only), B (dense, validator and policy), D (hybrid) and C
+(hybrid, validator and policy). A, B, D and C form a $2\times2$ design over retrieval and checking; A$'$ tests whether an instruction
 alone achieves what the validator achieves.
 
 \textbf{Models.} All models run locally through Ollama on a laptop CPU (Intel i7-10850H, 16\,GB
@@ -305,10 +288,8 @@ varies; we report its area (AURC, lower is better)~\cite{geifman2017selective}.
 \textbf{Statistics.} Proportions carry 95\% bootstrap confidence intervals over
 questions~\cite{efron1979bootstrap} (10{,}000 resamples). Paired comparisons between configurations
 on the same questions use the exact McNemar test~\cite{mcnemar1947}. For E5, 70 answers of B and C,
-stratified by question type (150 sentences), were labelled by hand by the author, a human annotator,
-not by an LLM. The author used the validator's definitions and did not see the validator's or the
-judge's labels. Agreement with these human labels
-is reported as accuracy and Cohen's
+stratified by question type (150 sentences), were labelled by hand by the author with the validator's definitions, without seeing the
+validator's or the judge's labels. Agreement is reported as accuracy and Cohen's
 $\kappa$~\cite{cohen1960kappa}, with CIs that resample questions.
 
 % ======================================================================
@@ -344,6 +325,9 @@ of all configurations. Lower and further right is better.}
 \label{fig:rc}
 \end{figure}
 
+\subsection{More passages (extra run)}\label{sec:k10}
+\txt{k10_text}
+
 \subsection{Validator and judge reliability (E5)}\label{sec:e5}
 \txt{e5_text}
 \begin{table}[t]
@@ -362,10 +346,8 @@ B and C.}
 \section{Conclusion}
 \txt{conclusion}
 
-\section*{Reproducibility}
-Code, prompts, configuration, the test set, the injected notes and all model logs are available in
-the project repository; the corpus is re-downloaded by a script that checks every title. All
-experiments and the E5 labelling were done by the author; the labels are released with the code.
+\textbf{Reproducibility.} Code, prompts, configuration, test set, injected notes, model logs and
+the E5 labels are in the project repository; a script re-downloads and checks the corpus.
 
 \bibliographystyle{IEEEtran}
 \bibliography{IEEEtranctl,refs}

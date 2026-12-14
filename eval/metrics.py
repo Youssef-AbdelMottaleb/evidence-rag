@@ -101,6 +101,35 @@ def raw_view(rec: dict) -> dict:
             "unsupported": (not declined) and any(lbl != "supported" for lbl in jr["labels"])}
 
 
+AUDIT_VALUES = {"true": True, "false": False}
+
+
+def read_audit(path: Path) -> list[dict]:
+    """Corrections of judge verdicts found by inspecting an extra run's changed questions (TSV)."""
+    if not path.exists():
+        return []
+    lines = [ln for ln in path.read_text().splitlines() if ln.strip() and not ln.startswith("#")]
+    head = lines[0].split("\t")
+    return [dict(zip(head, ln.split("\t"))) for ln in lines[1:]]
+
+
+def compare_runs(base_rows: list[dict], rows: list[dict], ev: dict) -> dict:
+    """Summary of an extra run and paired tests against its base configuration (same questions)."""
+    ra, rb = {r["qid"]: r for r in base_rows}, {r["qid"]: r for r in rows}
+    ids = sorted(ra)
+    qa_ids = [i for i in ids if ra[i]["type"] in ANSWERABLE]
+    return {
+        "summary": summarise(rows, ev),
+        "paired_vs_base": {m: mcnemar_exact([ra[i][m] for i in ids], [rb[i][m] for i in ids])
+                           for m in ("acceptable", "answered", "unsupported", "unsupported_content", "error")},
+        "answerable": {"base_correct_now_wrong": sum(ra[i]["acceptable"] and not rb[i]["acceptable"] for i in qa_ids),
+                       "base_failed_now_correct": sum(not ra[i]["acceptable"] and rb[i]["acceptable"] for i in qa_ids),
+                       "recovered_qids": [i for i in qa_ids if not ra[i]["acceptable"] and rb[i]["acceptable"]],
+                       "lost_qids": [i for i in qa_ids if ra[i]["acceptable"] and not rb[i]["acceptable"]]},
+        "changed_qids": [i for i in ids if any(ra[i][m] != rb[i][m] for m in ("acceptable", "answered"))],
+    }
+
+
 # ---------------------------------------------------------------- aggregates
 
 def _ci(values, ev) -> dict:
@@ -350,21 +379,24 @@ def main() -> None:
             if recs:
                 print(f"{label}: {len(recs)} of {len(derived.get(base, []))} questions, not reported yet")
             continue
-        rows = [derive(r) for r in recs]
-        ra, rb = {r["qid"]: r for r in derived[base]}, {r["qid"]: r for r in rows}
-        ids = sorted(ra)
-        qa_ids = [i for i in ids if ra[i]["type"] in ANSWERABLE]
-        extra[label] = {
-            "base": base, "folder": folder,
-            "top_k": max(len(r["retrieved"]) for r in recs),
-            "summary": summarise(rows, ev),
-            "paired_vs_base": {m: mcnemar_exact([ra[i][m] for i in ids], [rb[i][m] for i in ids])
-                               for m in ("acceptable", "answered", "unsupported", "unsupported_content", "error")},
-            "answerable": {"base_correct_now_wrong": sum(ra[i]["acceptable"] and not rb[i]["acceptable"] for i in qa_ids),
-                           "base_failed_now_correct": sum(not ra[i]["acceptable"] and rb[i]["acceptable"] for i in qa_ids),
-                           "recovered_qids": [i for i in qa_ids if not ra[i]["acceptable"] and rb[i]["acceptable"]],
-                           "lost_qids": [i for i in qa_ids if ra[i]["acceptable"] and not rb[i]["acceptable"]]},
-        }
+        e = {"base": base, "folder": folder, "top_k": max(len(r["retrieved"]) for r in recs),
+             **compare_runs(derived[base], [derive(r) for r in recs], ev)}
+        audit = read_audit(Path("data/audit") / f"{label}_changed.tsv")
+        if audit:
+            fixed = []
+            for r in recs:
+                r = {**r, "judge_shown": dict(r["judge_shown"])}
+                for a in audit:
+                    if a["qid"] == r["qid"] and a["field"] != "-":
+                        assert str(r["judge_shown"][a["field"]]).lower() == a["judge"], a
+                        r["judge_shown"][a["field"]] = AUDIT_VALUES.get(a["audited"], a["audited"])
+                fixed.append(r)
+            changed = sorted(set(e["changed_qids"]))
+            e["audit"] = {"inspected": [a["qid"] for a in audit],
+                          "covers_all_changed": set(changed) <= {a["qid"] for a in audit},
+                          "corrections": [a for a in audit if a["field"] != "-"],
+                          **compare_runs(derived[base], [derive(r) for r in fixed], ev)}
+        extra[label] = e
     if extra:
         (out_dir / "extra_runs.json").write_text(json.dumps(extra, indent=2))
         for label, e in extra.items():

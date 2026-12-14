@@ -1,0 +1,11 @@
+# Inspection of the questions whose outcome differs between D (k=3) and D_k10 (k=10), against the gold answers.
+# field = judge_shown field corrected ("-" = the judge verdict stands); judge/audited = values; read by eval.metrics.
+qid	field	judge	audited	note
+conflict-021	mentions_conflict	true	false	The answer attributes the finding to Li et al. only and mentions no conflicting source (gold: Gekhman et al.)
+single-004	-	-	-	Lost: the gold passage is P2 and the answer quotes it, but declines to answer
+single-006	-	-	-	Matches the gold answer
+single-020	-	-	-	Matches the gold answer (6 tasks, 35 datasets)
+single-029	-	-	-	Matches the gold answer (10)
+single-035	-	-	-	Matches the gold answer (RBPS)
+single-060	correctness	correct	incorrect	The answer names program-aided language models (PAL); the gold answer is RARR
+single-061	-	-	-	Matches the gold answer (parallel passages and self-reflection vs value-guided search)

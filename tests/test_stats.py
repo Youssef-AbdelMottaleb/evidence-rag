@@ -122,3 +122,14 @@ def test_retrieval_failures_split_by_gold_and_bound_accuracy():
                              "gold_within_5": 0, "gold_within_10": 1, "gold_within_20": 1}
     assert out["accuracy_gold_seen"] == {"n": 1, "acceptable": 1}
     assert math.isclose(out["ceiling_at_k"]["10"], 2 / 3)
+
+
+def test_read_audit_skips_comments_and_keeps_columns(tmp_path):
+    from eval.metrics import read_audit
+    p = tmp_path / "audit.tsv"
+    p.write_text("# note\nqid\tfield\tjudge\taudited\tnote\nq1\tcorrectness\tcorrect\tincorrect\twrong name\n"
+                 "q2\t-\t-\t-\tmatches\n")
+    rows = read_audit(p)
+    assert [r["qid"] for r in rows] == ["q1", "q2"]
+    assert rows[0]["audited"] == "incorrect" and rows[1]["field"] == "-"
+    assert read_audit(tmp_path / "missing.tsv") == []

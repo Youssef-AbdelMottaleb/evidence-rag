@@ -754,9 +754,16 @@ def s_failures(d: Deck):
     D, C = fa["D"], fa["C"]
     ks = sorted(D["ceiling_at_k"], key=int)
     acc = D["n_acceptable"] / D["n_answerable"]
+    k10 = (js(RES / "metrics/extra_runs.json") or {}).get("D_k10")
+    k10v = k10.get("audit", k10) if k10 else None   # audited values where the judge was corrected
+    bars = [(f"k = {D['top_k']}\nmeasured", 100 * acc, True)]
+    for k in ks:
+        if k10v and int(k) == k10["top_k"]:
+            bars.append((f"k = {k}\nmeasured", 100 * k10v["summary"]["accuracy_answerable"]["mean"], True))
+        bars.append((f"k = {k}\nceiling", 100 * D["ceiling_at_k"][k], False))
     cd = CategoryChartData()
-    cd.categories = [f"k = {D['top_k']} (measured)"] + [f"k = {k} (ceiling)" for k in ks]
-    cd.add_series("D", [round(100 * acc, 1)] + [round(100 * D["ceiling_at_k"][k], 1) for k in ks])
+    cd.categories = [b[0] for b in bars]
+    cd.add_series("D", [round(b[1], 1) for b in bars])
     gf = s.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(MX), Inches(1.55), Inches(7.2), Inches(4.6), cd)
     ch = gf.chart
     style_chart(ch, legend=False)
@@ -772,15 +779,17 @@ def s_failures(d: Deck):
     plot.data_labels.position = XL_LABEL_POSITION.OUTSIDE_END
     plot.data_labels.font.size = Pt(13)
     plot.data_labels.font.bold = True
-    for i, pt in enumerate(plot.series[0].points):
+    for pt, (_, _, measured) in zip(plot.series[0].points, bars):
         pt.format.fill.solid()
-        pt.format.fill.fore_color.rgb = rgb(SUP if i == 0 else "A9DFBF")
-        if i:
+        pt.format.fill.fore_color.rgb = rgb(SUP if measured else "A9DFBF")
+        if not measured:
             pt.format.line.color.rgb = rgb(SUP)
             pt.format.line.dash_style = MSO_LINE.DASH
     text(s, MX, 6.25, 7.2, 0.6,
-         "Ceiling = measured accuracy + failed questions whose gold passage is within the top k. An upper "
-         "bound, not a measurement: longer contexts cost CPU time and can bury evidence (Liu et al. 2024).",
+         "Ceiling = measured accuracy + failed questions whose gold passage is within the top k (an upper bound). "
+         + (f"k = {k10['top_k']} measured in an extra run after the freeze; the judge said "
+            f"{100 * k10['summary']['accuracy_answerable']['mean']:.1f}%, {len(k10v.get('corrections', []))} judge "
+            "errors corrected." if k10 else "Longer contexts cost CPU time and can bury evidence (Liu et al. 2024)."),
          size=11, color=MUTED, italic=True)
     x = MX + 7.7
     wr = W - MX - x
@@ -792,15 +801,24 @@ def s_failures(d: Deck):
               f"failures of D had a gold passage in its {D['top_k']} passages ({f['declined']} declined, "
               f"{f['answered_wrong']} wrong)"),
              (f"{f['gold_within_10']} of {f['n']}", "1F618D",
-              "of those failures have a gold passage in the hybrid top 10")]
+              "of those failures have a gold passage in the hybrid top 10"
+              + (f"; with k = {k10['top_k']}, D answered all {k10v['answerable']['base_failed_now_correct']}"
+                 if k10 and k10v["answerable"]["base_failed_now_correct"] == f["gold_within_10"] else ""))]
     for i, (big, col, cap) in enumerate(stats):
         y = 1.7 + i * 1.45
         text(s, x, y, wr, 0.7, big, size=36, bold=True, color=col)
         text(s, x, y + 0.72, wr, 0.6, cap, size=14, color=MUTED)
-    text(s, x, 6.05, wr, 0.5,
-         [("C: ", {"bold": True}),
-          (f"{100 * C['n_acceptable'] / C['n_answerable']:.1f}% measured, ceiling "
-           f"{100 * C['ceiling_at_k']['10']:.1f}% at k = 10", {})], size=14)
+    if k10:
+        lat = k10["summary"]["latency_s"]["median"] / js(RES / "metrics/main.json")["D"]["latency_s"]["median"]
+        text(s, x, 6.05, wr, 0.5,
+             [("Cost: ", {"bold": True}),
+              (f"{lat:.1f}× the latency; lost {k10v['answerable']['base_correct_now_wrong']} correct answer", {})],
+             size=14)
+    else:
+        text(s, x, 6.05, wr, 0.5,
+             [("C: ", {"bold": True}),
+              (f"{100 * C['n_acceptable'] / C['n_answerable']:.1f}% measured, ceiling "
+               f"{100 * C['ceiling_at_k']['10']:.1f}% at k = 10", {})], size=14)
     notes(s, f"""This is a post-hoc look at why answerable questions fail. Whenever a gold passage was among the
     {D['top_k']} passages the generator saw, C and D answered all {seen['n']} such questions correctly. So the
     generator is not the bottleneck. D failed {f['n']} answerable questions, {f['declined']} by declining and
@@ -808,8 +826,18 @@ def s_failures(d: Deck):
     hybrid ranking from E1, {f['gold_within_5']} of the {f['n']} have a gold passage in the top 5,
     {f['gold_within_10']} in the top 10 and {f['gold_within_20']} in the top 20. If each of those were then answered
     correctly, D's accuracy would rise from {100 * acc:.1f}% to {100 * D['ceiling_at_k']['10']:.1f}% at k = 10. That
-    is an upper bound, not something we measured: a longer prompt costs CPU time and models can miss evidence in the
-    middle of a long context. Measuring accuracy at larger k is the first next step.""")
+    is an upper bound: a longer prompt costs CPU time and models can miss evidence in the middle of a long context.""")
+    if k10:
+        ka, kj = k10v["answerable"], k10["summary"]["accuracy_answerable"]["mean"]
+        s.notes_slide.notes_text_frame.text += (
+            f" We then measured it, in an extra run after the freeze: D with {k10['top_k']} passages. The judge rated "
+            f"{100 * kj:.1f}% correct, but checking every question whose outcome changed found "
+            f"{len(k10v.get('corrections', []))} judge errors, a wrong method name and a conflict answer that did "
+            f"not mention the conflict. Corrected, accuracy is "
+            f"{100 * k10v['summary']['accuracy_answerable']['mean']:.1f}%: D recovered {ka['base_failed_now_correct']} "
+            f"questions and lost {ka['base_correct_now_wrong']}, which it declined although its gold passage was there "
+            f"(McNemar p = {k10v['paired_vs_base']['acceptable']['p_value']:.2f}, so not significant on 62 questions). "
+            f"The price is {lat:.1f} times the latency.")
 
 
 def s_main(d: Deck):
@@ -990,6 +1018,8 @@ def s_conclusion(d: Deck):
     half = (W - 2 * MX - 0.5) / 2
     m = js(RES / "metrics/main.json")
     fa = js(RES / "metrics/failure_analysis.json")
+    k10 = (js(RES / "metrics/extra_runs.json") or {}).get("D_k10")
+    k10v = k10.get("audit", k10) if k10 else None
     box(s, MX, 1.6, half, 4.8)
     text(s, MX + 0.3, 1.85, half - 0.6, 0.4, "What we found", size=18, bold=True)
     if m:
@@ -1005,7 +1035,9 @@ def s_conclusion(d: Deck):
             [("Conflicts are rarely reported: ", {"bold": True}),
              (f"at most {max(round(18 * m[c]['conflict']['recall']['mean']) for c in m)} of 18 questions.", {})],
             *([[("Every failed answer is a retrieval miss: ", {"bold": True}),
-                (f"up to {100 * fa['D']['ceiling_at_k']['10']:.0f}% with 10 passages (upper bound).", {})]]
+                (f"10 passages raised accuracy from {100 * m['D']['accuracy_answerable']['mean']:.0f}% to "
+                 f"{100 * k10v['summary']['accuracy_answerable']['mean']:.0f}%, 5× slower." if k10 else
+                 f"up to {100 * fa['D']['ceiling_at_k']['10']:.0f}% with 10 passages (upper bound).", {})]]
               if fa else [])),
             size=15, space_after=10)
     else:
@@ -1016,7 +1048,7 @@ def s_conclusion(d: Deck):
     fw = ["Larger or NLI-based validators that catch content errors",
           "Validate every LLM judge against human labels before trusting it",
           "Compare passages explicitly to surface conflicts",
-          "More passages (k = 10) and tuned fusion weights",
+          "Cheaper long contexts and tuned fusion weights",
           "Real-world conflicts instead of injected notes"]
     for i, f in enumerate(fw):
         y = 2.45 + i * 0.78
@@ -1028,9 +1060,10 @@ def s_conclusion(d: Deck):
     detected. RQ4: the check doubles latency, and a stricter threshold does not buy lower risk. The main lesson comes
     from the human labels: with 4B models, neither the validator nor the judge catches unsupported content, so the
     measured gains are mostly an artefact of how the judge treats 'the passages do not say' sentences. And every
-    failed answer was a retrieval miss, so giving the generator more passages could lift accuracy towards 97%; that is
-    an upper bound we still have to measure. Next steps are measuring accuracy at larger k with tuned fusion, stronger
-    validators, checking every judge against human labels, and an explicit step for conflicts.""")
+    failed answer was a retrieval miss: with ten passages instead of three, the hybrid system answered 95% of the
+    answerable questions correctly instead of 89%, at five times the latency. Next steps are making long contexts
+    cheaper and tuning fusion, stronger validators, checking every judge against human labels, and an explicit step
+    for conflicts.""")
 
 
 def s_refs(d: Deck):

@@ -84,3 +84,18 @@
 - 2026-12-14: bibliography fixes (month abbreviations, page-range dashes, acronym case, two stray
   characters); the paper stays at 6 pages. Demo app: slider for the number of passages (default
   `retrieval.top_k` = 3; `config.yaml` unchanged).
+- 2026-12-14 (after the freeze, extra experiment): D re-run with 10 passages instead of 3
+  (`python -m eval.run --configs D --top-k 10 --out results/runs_k10`, phases system then judge).
+  `config.yaml`, prompts, models and the test set are unchanged; `--top-k` requires `--out`, so the
+  frozen runs in `results/runs` were not touched. The laptop crashed (memory pressure from a browser)
+  after 42 of 92 answers; the harness resumed from the saved lines and all 92 answers and judgements
+  are complete, with no judge parse failures. A browser stayed open during the run, so its latency
+  (median 373 s) is approximate. `eval.metrics` writes `results/metrics/extra_runs.json` (summary,
+  paired McNemar tests against D, recovered and lost questions); the other metrics files are
+  byte-identical. The eight questions whose outcome changed were checked against the gold answers
+  (`data/audit/D_k10_changed.tsv`): two judge errors (single-060 names PAL instead of RARR and was
+  judged correct; conflict-021 was judged to mention a conflict it does not mention). The metrics
+  report both the judge's values (accuracy 96.8%) and the corrected ones (95.2%; 5 recovered, 1 lost,
+  p = 0.22). Paper: new subsection V-E and a k = 10 row in Table IV; discussion, abstract and
+  conclusion updated; still 6 pages. Deck: slide 13 shows the measured k = 10 bar; conclusion slide
+  updated. Bibliography: curly apostrophe in "Don't" replaced (it printed as "dont").
