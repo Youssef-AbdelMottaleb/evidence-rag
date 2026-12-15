@@ -36,6 +36,24 @@ ollama list        # models run locally through Ollama; see config.yaml (models 
 
 Then follow the step table in [`RUNBOOK.md`](RUNBOOK.md), from corpus download to metrics.
 
+## Try the demo
+
+Everything runs locally through [Ollama](https://ollama.com) on a CPU; no API key is needed.
+
+```bash
+git clone https://github.com/Youssef-AbdelMottaleb/evidence-rag && cd evidence-rag
+pip install -r requirements.txt
+bash scripts/setup_models.sh                      # downloads and registers the pinned Qwen3-4B and Gemma 3 4B models
+python scripts/download_corpus.py                 # the 15 open-access papers, each checked against its title
+python -m src.ingest && python -m src.retrieve    # passages and the BM25 + dense index
+streamlit run app/streamlit_app.py
+```
+
+Ask a question about the corpus, or upload your own PDF. The demo shows the answer, the passages it
+cites, the validator's label for every sentence, and whether the system answers, qualifies,
+abstains or warns about conflicting evidence. The sidebar switches between the five configurations
+and sets the abstention threshold and the number of passages.
+
 ## Method details
 
 - **Chunking:** about 220 words (~300 tokens), 40-word overlap, sentence boundaries, page numbers kept; reference lists removed.

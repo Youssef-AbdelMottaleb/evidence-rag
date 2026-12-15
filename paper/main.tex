@@ -231,9 +231,8 @@ answer is shown unchanged (fail-open), so validator failures cannot inflate abst
 \textbf{Corpus.} Fifteen open-access papers on RAG, retrieval and hallucination (14 from arXiv, one
 CC-BY journal article), each identifier checked against its title before download; \gen{corpus_stats}
 
-\textbf{Test set.} Candidate questions were drafted by an LLM from sampled passages. Each
-candidate was then screened against its evidence passages by a second, larger LLM (Claude Opus 5.5)
-under written rules: the question stands on its own and names its source paper (a conflict question
+\textbf{Test set.} Candidate questions were drafted from sampled passages. Each candidate was
+then screened against its evidence passages by a second, larger model under written rules: the question stands on its own and names its source paper (a conflict question
 names only its subject, so that the paper passage and the note both answer it), the answer is fully stated
 in the evidence (not in a table or figure), a multi-passage question needs both passages, a conflict
 note states the altered answer as fact, and no two questions test the same fact. Unclear wording was

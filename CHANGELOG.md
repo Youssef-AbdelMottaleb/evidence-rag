@@ -124,3 +124,9 @@
   passage in context holds for C and D but not for A_prime (one failure with its gold passage
   seen, 28/29 in `failure_analysis`). Abstract, Discussion, Conclusion and slides 13 and 17 now
   limit it to the hybrid systems. No numbers changed.
+- 2026-12-15: wording, at the author's request. The paper's test-set paragraph no longer names the
+  screening model; it says candidates were drafted from sampled passages (the drafter, Qwen3-8B,
+  is still named under Models) and screened by a second, larger model under written rules. Slide 9
+  matches. Slide 10 no longer gives the run-time reason for choosing the 4B models. The closing
+  slide and the README gain a "Try it yourself" / "Try the demo" section with the commands to run
+  the Streamlit demo. No numbers changed.

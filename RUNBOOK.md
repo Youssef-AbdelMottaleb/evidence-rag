@@ -22,7 +22,8 @@ due **Tuesday 15 December 2026**. These experiments produce every number the pap
    `eval.confirm_questions` is human-only too: 15 Dec, Youssef checked all 92 kept questions himself
    (`data/testset/author_check.jsonl`). At his explicit instruction unanswerable-005 was switched from
    drop to keep (his reason confirms that the passages do not answer it), so he kept all 92. The paper
-   says the questions were screened by an LLM and then checked by the author; it keeps naming the LLM screening.
+   says the questions were screened by a second, larger model and then checked by the author; it keeps
+   saying that a model did the screening (15 Dec: "LLM" and the model name were dropped at his request).
 3. **Freeze before the full run.** After the smoke test passes, commit and tag `freeze-v1`. After that,
    `src/prompts.py`, `config.yaml` (models, retrieval, policy, chunking) and the test set do not change.
    If a bug forces a change, fix it, re-run **all** configurations, and note it in `CHANGELOG.md`.

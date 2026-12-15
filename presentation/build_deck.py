@@ -103,7 +103,7 @@ def _runs(p, content, size, color, bold, italic):
         r = p.add_run()
         r.text = txt
         f = r.font
-        f.name = FONT
+        f.name = o.get("font", FONT)
         f.size = Pt(o.get("size", size))
         f.bold = o.get("bold", bold)
         f.italic = o.get("italic", italic)
@@ -617,8 +617,8 @@ def s_data(d: Deck):
         text(s, x, 1.6, 1.95, 0.9, num, size=44, bold=True, color=INK)
         text(s, x, 2.55, 1.95, 0.8, tuple(lab.split("\n")), size=13, color=MUTED, space_after=0)
     text(s, MX, 3.6, 6.0, 2.8, (
-        [("Drafted by an LLM, screened by rules" + (", checked by the author. " if ac else ". "), {"bold": True}),
-         ("A second LLM checks each candidate against its evidence passages and accepts, edits or rejects it"
+        [("Drafted, screened under written rules" + (", checked by the author. " if ac else ". "), {"bold": True}),
+         ("A second model checks each candidate against its evidence passages and accepts, edits or rejects it"
           + (f"; I then checked every kept question against its evidence and kept {'all ' if ac[0] == ac[1] else ''}"
              f"{ac[0]}{'' if ac[0] == ac[1] else f' of {ac[1]}'}." if ac else ". Only accepted questions are used."),
           {})],
@@ -645,7 +645,7 @@ def s_data(d: Deck):
     text(s, xb, yb + 4.15, wb, 0.6, note, size=14, color=MUTED if final else PENDING, bold=not final)
     notes(s, f"""The corpus is {c['papers']} open-access papers about RAG and hallucination: 14 from arXiv and one
     CC-BY journal article, each checked against its title before download. Extraction gives {c['passages']} clean
-    passages. Questions were drafted by a language model and then screened against their evidence by a second,
+    passages. Questions were drafted from sampled passages and then screened against their evidence by a second,
     larger model under written rules: standalone wording, answer fully in the evidence, both passages needed
     for multi-passage, a real contradiction for conflict. All decisions are released.{" I then checked every kept "
     "question myself against its gold answer and evidence, and kept all of them." if ac and ac[0] == ac[1] else ""} There are four types: single-passage, multi-passage, unanswerable, and conflicting evidence,
@@ -671,12 +671,10 @@ def s_models(d: Deck):
         yy = 1.7 + i * 1.08
         circle(s, x, yy + 0.05, 0.5, str(i + 1), size=14)
         text(s, x + 0.7, yy, W - MX - x - 0.7, 1.0, ([(k, {"bold": True})], v), size=15, space_after=2)
-    text(s, MX, 5.0, 7.2, 1.4, "A larger model on this CPU (Qwen3-8B, ~10 tokens/s) would have needed about 40 hours "
-         "for the full run, so the 4B models were chosen to fit the deadline.", size=14, color=MUTED)
     notes(s, """All models run on my laptop through Ollama, with no GPU. The generator and validator are
     Qwen3-4B; the judge is Gemma 3 4B, from a different model family, so the system is not grading its own
     output. Weights are pinned by hash, temperature is zero, and every call is cached, so all results can be
-    regenerated from the logs. The 8B model was too slow for the deadline.""")
+    regenerated from the logs.""")
 
 
 def s_metrics(d: Deck):
@@ -1106,16 +1104,42 @@ def s_refs(d: Deck):
 
 def s_qa(d: Deck):
     s = d.slide("Questions?", dark=True, footer=False)
-    s.shapes.title.top = Inches(2.6)
-    for r in s.shapes.title.text_frame.paragraphs[0].runs:
+    ttl = s.shapes.title
+    ttl.left, ttl.top, ttl.width = Inches(MX), Inches(1.9), Inches(5.4)
+    for r in ttl.text_frame.paragraphs[0].runs:
         r.font.size = Pt(44)
-    text(s, MX, 3.6, 10, 0.5, "Code, prompts, test set and logs:", size=16, color="AEB6BF")
-    link(text(s, MX, 4.0, 11, 0.5, REPO_URL.removeprefix("https://"), size=20, bold=True, color=WHITE))
+    text(s, MX, 3.2, 5.4, 0.4, "Code, prompts, test set and logs:", size=16, color="AEB6BF")
+    link(text(s, MX, 3.6, 5.6, 0.5, REPO_URL.removeprefix("https://"), size=16, bold=True, color=WHITE))
     x = MX
     for lbl, col in (("answer", ANSWER), ("qualify", QUALIFY), ("abstain", ABSTAIN), ("warn", WARN)):
-        x += chip(s, x, 4.9, lbl, col, w=1.4, size=14) + 0.2
+        x += chip(s, x, 4.45, lbl, col, w=1.15, size=13) + 0.15
+    text(s, MX, 5.2, 5.4, 1.2, "Ask your own question, or upload a PDF, and see each sentence's label and the "
+         "decision the system takes.", size=14, color="AEB6BF")
+
+    cx, cy, cw, ch = 6.5, 0.9, W - MX - 6.5, 5.7
+    box(s, cx, cy, cw, ch, fill="243240", radius=0.05)
+    text(s, cx + 0.35, cy + 0.3, cw - 0.7, 0.5, "Try it yourself", size=22, bold=True, color=WHITE)
+    text(s, cx + 0.35, cy + 0.8, cw - 0.7, 0.4, "Clone the repository; it runs locally, no API key needed.", size=13, color="AEB6BF")
+    code = {"font": "Courier New", "size": 12, "color": "A9DFBF"}
+    steps = [("Install", ["pip install -r requirements.txt"]),
+             ("Get the pinned models", ["bash scripts/setup_models.sh"]),
+             ("Build the index", ["python scripts/download_corpus.py",
+                                  "python -m src.ingest && python -m src.retrieve"]),
+             ("Launch the demo", ["streamlit run app/streamlit_app.py"])]
+    yy = cy + 1.45
+    for i, (lbl, cmds) in enumerate(steps):
+        circle(s, cx + 0.35, yy + 0.03, 0.45, str(i + 1), fill=WHITE, color=INK, size=14)
+        tx = cx + 1.05
+        text(s, tx, yy, cx + cw - 0.3 - tx, 0.3 + 0.3 * len(cmds),
+             ([(lbl, {"bold": True})],) + tuple([[(c, code)] for c in cmds]),
+             size=15, color=WHITE, space_after=3)
+        yy += 0.95 + 0.25 * (len(cmds) - 1)
     notes(s, "Thank you. Everything, the code, prompts, test set and logs, is on GitHub at "
-             "github.com/Youssef-AbdelMottaleb/evidence-rag. Happy to take questions.")
+             "github.com/Youssef-AbdelMottaleb/evidence-rag. If you want to try the system yourself, the repository "
+             "has a demo: install the requirements, register the two pinned models in Ollama, build the index, "
+             "and run the Streamlit app. You can ask a question about the corpus or upload your own PDF, and it "
+             "shows each sentence's label and whether the system answers, qualifies, abstains or warns. It runs "
+             "on a laptop CPU, with no API key. Happy to take questions.")
 
 
 def main() -> None:
