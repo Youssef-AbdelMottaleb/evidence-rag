@@ -130,3 +130,5 @@
   matches. Slide 10 no longer gives the run-time reason for choosing the 4B models. The closing
   slide and the README gain a "Try it yourself" / "Try the demo" section with the commands to run
   the Streamlit demo. No numbers changed.
+- 2026-12-15: slide 10 shows the median time per answer for each configuration (from
+  `results/metrics/main.json`) in the space below the model table.

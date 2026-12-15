@@ -671,10 +671,27 @@ def s_models(d: Deck):
         yy = 1.7 + i * 1.08
         circle(s, x, yy + 0.05, 0.5, str(i + 1), size=14)
         text(s, x + 0.7, yy, W - MX - x - 0.7, 1.0, ([(k, {"bold": True})], v), size=15, space_after=2)
+    main = js(RES / "metrics/main.json")
+    lat = {c: main[c]["latency_s"]["median"] for c in ORDER}
+    text(s, MX, 4.75, 7.2, 0.4, "Median time per answer on this laptop", size=15, bold=True)
+    tw = (7.2 - 4 * 0.12) / 5
+    for i, c in enumerate(ORDER):
+        x = MX + i * (tw + 0.12)
+        box(s, x, 5.2, tw, 0.85, fill=TINT)
+        circle(s, x + 0.12, 5.415, 0.42, CFG_NAMES[c], fill=CFG_COLORS[c],
+               color=INK if c == "D" else WHITE, size=13)
+        tb = text(s, x + 0.62, 5.2, tw - 0.66, 0.85, f"{lat[c]:.0f}\u00a0s", size=18, bold=True,
+                  anchor=MSO_ANCHOR.MIDDLE)
+        tb.text_frame.word_wrap = False
+    ratio = min(lat["B"] / lat["A"], lat["C"] / lat["D"])
+    text(s, MX, 6.2, 7.2, 0.4, f"The validator's extra call makes an answer {ratio:.1f}–"
+         f"{max(lat['B'] / lat['A'], lat['C'] / lat['D']):.1f}× slower (B vs. A, C vs. D).",
+         size=13, color=MUTED)
     notes(s, """All models run on my laptop through Ollama, with no GPU. The generator and validator are
     Qwen3-4B; the judge is Gemma 3 4B, from a different model family, so the system is not grading its own
     output. Weights are pinned by hash, temperature is zero, and every call is cached, so all results can be
-    regenerated from the logs.""")
+    regenerated from the logs. On this laptop an answer takes about a minute and a quarter without the check, and
+    the validator's extra call more than doubles that, to almost three minutes.""")
 
 
 def s_metrics(d: Deck):
